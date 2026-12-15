@@ -18,6 +18,8 @@ The testing infrastructure for SillyTavern UI Kit v2.7.0 adheres to the followin
 ```bash
 # Offline static contract guard (no browser, no host)
 npm test
+# 其中 test-ui-kit.js 末尾会加载 test-layout-standard.js，守护控件 32/28 两档、
+# 间距 token 化、compact 密度边界与 footer.size 受控取值。
 
 # Full E2E: 58 declared cases; needs local Chrome and a reachable host
 node test/test-e2e-v250.js

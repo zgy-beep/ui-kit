@@ -45,8 +45,8 @@ else {
 }
 
 const darkCount = Object.keys(tokensJson.dark || {}).length;
-if (darkCount !== 111) fail(`tokens.json dark 令牌 ${darkCount}，期望 111`);
-else ok('tokens.json dark 111');
+if (darkCount !== 112) fail(`tokens.json dark 令牌 ${darkCount}，期望 112`);
+else ok('tokens.json dark 112');
 
 const componentsCssClean = componentsCss.replace(/\/\*[\s\S]*?\*\//g, '');
 const important = (componentsCssClean.match(/!important/g) || []).length;

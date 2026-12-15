@@ -1,7 +1,7 @@
 # AI 协作设计指南 · 用 SillyTavern NVUI Kit 规范设计面板
 
 > 版本：**v3.1.1** · 适用对象：SillyTavern 插件开发者、其它软件项目、以及被要求「按规范生成/修改界面」的 AI 编码助手。
-> 配套文件：[tokens.css](tokens.css)（设计令牌）、[components.css](components.css)（组件样式）、[README.md](README.md)（完整规范）、[nvui-api.js](nvui-api.js)（零依赖运行时 API）、[tokens.json](tokens.json)（令牌机器可读镜像）、[test/test-ui-kit.js](test/test-ui-kit.js)（规范守护测试）。
+> 配套文件：[tokens.css](tokens.css)（设计令牌）、[components.css](components.css)（组件样式）、[README.md](README.md)（完整规范）、[nvui-api.js](nvui-api.js)（零依赖运行时 API）、[tokens.json](tokens.json)（令牌机器可读镜像）、[test/test-ui-kit.js](test/test-ui-kit.js)（规范守护测试）、[test/test-layout-standard.js](test/test-layout-standard.js)（组件大小与间距标准守护）。
 
 本文档回答两个问题：
 
@@ -22,13 +22,14 @@
 5. **尊重系统偏好**：动效必须可被 `prefers-reduced-motion` 降级（Kit 已内置）；玻璃必须可被 `prefers-reduced-transparency` / 不支持 `backdrop-filter` / `.nvui-solid`（用户主动实心）/ `.nvui-glass-fallback`（宿主禁模糊时的 97% 近不透明自动回退）降级，不要自己写一套回退。
 6. **无 emoji 图标**：用 Font Awesome `<i class="fa-solid ...">` 或纯 CSS 图形；README/CSS/JS 文案中也不要写 emoji。
 7. **不要改 Kit 的契约**：不要重命名类/token、不要给组件加第二套皮肤；品牌化只允许整体替换同名 token。
-8. **改完必须跑测试**：`node test/test-ui-kit.js`（或 `npm test`）必须 0 失败；新增/修改组件要同步更新 `preview.html` 与 README。
+8. **组件大小与间距按档位走**：控件高度只有默认 `md=32px`（`--nvui-control-h`）与 `sm=28px`（`--nvui-control-h-sm`）两档。默认按钮、输入框、下拉框用 md；小按钮 `.nvui-btn.is-sm` 与 `.nvui-icon-btn` 用 sm；API 用 `footer: [{ label, variant, size: 'sm' }]`，不新增 `lg`。插件布局只选 4 / 8 / 12 / 16 / 20（`is-loose`）/ 24 的主刻度；2 / 6 / 10 是 kit 组件内部半档。不要重写 `.nvui-btn` / `.nvui-input` 的 height、padding、gap，也不要在插件作用域覆盖 `--nvui-space-*` / `--nvui-control-h*`；需要更密时统一用 `NVUI.createPanel({ density: 'compact' })`（或面板根 `.is-compact`），只收紧重复行与容器节奏，控件高度、字号、圆角不变。
+9. **改完必须跑测试**：`npm test`（含布局标准守护）必须 0 失败；新增/修改组件要同步更新 `preview.html` 与 README。
 
 ---
 
 ## 1. 读文件顺序（AI 开工前）
 
-1. `tokens.json` —— 机器可读的 111 个令牌（深色 111 / `.nvui-theme-light` 47 个覆盖），快速知道有哪些颜色/尺寸/动效变量；
+1. `tokens.json` —— 机器可读的 112 个令牌（深色 112 / `.nvui-theme-light` 47 个覆盖），快速知道有哪些颜色/尺寸/动效变量；
 2. `tokens.css` —— 令牌注释与语义（表面层级、玻璃、焦点环、动效体系、面板尺寸）；
 3. `components.css` —— 组件 DOM 契约（尤其第 19 节「插件面板布局标准」与玻璃/降级规则）；
 4. `README.md` §12「SillyTavern 插件面板布局标准」 + §7 组件规范；
@@ -199,7 +200,7 @@ JS 只需三件事：非模态 `show()`/关闭收尾（README §2.3）、tabs �
 - 电脑/手机两套导航同时显示，或底部导航改成 `position:fixed` 覆盖内容；
 - 面板高度写 `auto`/`fit-content` → 折叠展开时界面跳变；
 - 给面板/弹窗再套一层 `overflow:auto` → 双滚动条；
-- 硬编码颜色/圆角/时长，或使用参考插件（青色）的皮肤色；
+- 硬编码颜色/圆角/时长，或使用参考插件（青色）的皮肤色；自写按钮高度、padding、gap 或另造密度；
 - 用 emoji 当图标、用 `title` 代替可见 label；
 - 标签页切换时重建面板 DOM（丢输入焦点与异步结果）——只切 `is-active`/`aria-*`；
 - 忘记 `aria-selected`/`aria-current`/`aria-expanded` 同步；

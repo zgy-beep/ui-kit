@@ -3348,6 +3348,26 @@
         };
     }
 
+    /* 面板密度只接受 comfortable / compact；返回直接拼接到 .nvui-panel 的状态类。 */
+    function panelDensityClass(options) {
+        var density = options.density;
+        if (density === 'compact') return ' is-compact';
+        if (density !== undefined && density !== null && density !== '' && density !== 'comfortable') {
+            warn('createPanel(): density 仅支持 comfortable / compact，已回退默认');
+        }
+        return '';
+    }
+
+    /* footer 按钮尺寸只接受 sm / md，缺省 md；无效值告警并回退，不拼接任意类名。 */
+    function footerButtonClass(safeVariant, requestedSize) {
+        var size = (typeof requestedSize === 'symbol' || !requestedSize) ? '' : String(requestedSize);
+        if (size && size !== 'sm' && size !== 'md') {
+            warn('createPanel(): footer.size 仅支持 sm / md，已回退默认 md');
+            size = '';
+        }
+        return 'nvui-btn' + (safeVariant ? ' is-' + safeVariant : '') + (size === 'sm' ? ' is-sm' : '');
+    }
+
     function createPanel(options) {
         var opts = options || {};
         /* 面板 id 会被派生出 -layer / -overlay / -title / -tab-* / -pane-* 等多个 DOM id，
@@ -3383,7 +3403,7 @@
         });
         stampVersion(dialog);
         var overlay = el('div', 'nvui-overlay is-panel', { id: id + '-overlay', hidden: '' });
-        var panel = el('div', 'nvui-panel', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': id + '-title' });
+        var panel = el('div', 'nvui-panel' + panelDensityClass(opts), { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': id + '-title' });
         /* 持久化子系统（G-01 第二步）：7 个函数已抽到模块级 createPersistence。
            依赖全部以 getter 形式注入 —— 此刻 tabs / keyMap / acc 尚未初始化，
            直接传值会得到 undefined（这是本类重构最容易踩的坑）。 */
@@ -3616,7 +3636,7 @@
             opts.footer.forEach(function (b) {
                 if (!b) return;
                 var safeV = (typeof b.variant === 'symbol' || !b.variant) ? '' : String(b.variant);
-                var btn = el('button', 'nvui-btn' + (safeV ? ' is-' + safeV : ''), { type: 'button', text: b.label || '' });
+                var btn = el('button', footerButtonClass(safeV, b.size), { type: 'button', text: b.label || '' });
                 on(btn, 'click', function () {
                     if (typeof b.onClick === 'function') b.onClick();
                     if (b.close) closePanel();
@@ -3992,7 +4012,7 @@
         createPanel: Object.freeze({
             id: 'nvui-panel', title: '面板', version: null, tabs: Object.freeze([]), active: null,
             actions: Object.freeze([]), footer: null, mount: null, persist: false, width: null,
-            themeToggle: false, update: null, glass: 'auto',
+            themeToggle: false, update: null, glass: 'auto', density: 'comfortable',
         }),
         showToast: Object.freeze({
             message: '', type: null, icon: 'fa-solid fa-circle-info', duration: 3200, dismissible: true,

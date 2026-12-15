@@ -8,7 +8,7 @@
 
 | 关键事实 | 当前值 |
 | :--- | :--- |
-| 设计令牌 | 111 个（深色默认）+ 47 个浅色覆盖 |
+| 设计令牌 | 112 个（深色默认）+ 47 个浅色覆盖 |
 | 组件类 | 84 个（`nvui-` 前缀；`is-*` 状态类另计） |
 | 关键帧 | 16 个 |
 | `!important` 预算 | 18 条（四类，见 [§9](#9-命名与工程约定)；v2.8.0 新增 force 玻璃 4 条） |
@@ -61,10 +61,10 @@
 
 | 文件 | 作用 |
 | :--- | :--- |
-| [`tokens.css`](tokens.css) | 设计令牌：表面 / 玻璃 / 分隔 / 文字 / 主色 / 语义 / 焦点环 / 字体 / 间距 / 圆角 / 阴影 / 动效 / 层级 / 尺寸；深色默认 111 个，`.nvui-theme-light` 覆盖 47 个 |
+| [`tokens.css`](tokens.css) | 设计令牌：表面 / 玻璃 / 分隔 / 文字 / 主色 / 语义 / 焦点环 / 字体 / 间距 / 圆角 / 阴影 / 动效 / 层级 / 尺寸；深色默认 112 个，`.nvui-theme-light` 覆盖 47 个 |
 | [`components.css`](components.css) | 组件样式与 16 个关键帧：全部 `nvui-` 前缀，颜色只引用 token |
 | [`nvui-api.js`](nvui-api.js) | **可选**零依赖运行时：`createPanel` / `showToast` / `switchRow` / `inputRow` / `accordion` / `progress` 等，生成合规 DOM 与无障碍属性；Node 下 `require` 不访问 DOM |
-| [`tokens.json`](tokens.json) | `tokens.css` 的机器可读镜像（dark 111 / light 47），供构建工具、其它软件与 AI 读取；由 CSS 生成，勿手改 |
+| [`tokens.json`](tokens.json) | `tokens.css` 的机器可读镜像（dark 112 / light 47），供构建工具、其它软件与 AI 读取；由 CSS 生成，勿手改 |
 | [`preview.html`](preview.html) | 离线组件预览（双击即开）：深 / 浅主题、实心 / 玻璃、面板 / 动效 / API 演示，支持 URL 参数 |
 | [`st-extension-template/`](st-extension-template/) | 可直接复制的 SillyTavern 扩展骨架（manifest + index.js + style.css + 内嵌 kit 运行时） |
 
@@ -471,7 +471,7 @@ head.addEventListener('click', () => {
 6. **颜色一律走 token（禁止硬编码颜色）**：`components.css` 内出现 `#hex` / `rgb()` / `hsl()` 视为缺陷；换色只改 `tokens.css`，不改组件。测试会扫描。
 7. **唯一强调色 + 语义色各司其职**：紫色是「可交互 / 当前选中」的唯一强调色；成功 / 注意 / 错误 / 进行中只用语义色，不用主色表达状态。
 8. **层级靠表面与间距，不靠描边堆盒子**：`bg` → `bg-2` → `bg-3` → `block-bg` → `block-bg-2` 由深到浅分层；只有表达「浮起」时才用玻璃与阴影。
-9. **可用性优先**：开关整行可点、按钮最小高度 `--nvui-control-h`、图标按钮 28×28、触屏留足间距；折叠收起态必须给当前值摘要。
+9. **可用性优先**：开关整行可点、主控件最小高度 `--nvui-control-h`、紧凑按钮与图标按钮取 `--nvui-control-h-sm`、触屏留足间距；折叠收起态必须给当前值摘要。
 10. **可访问性内建**：对比度（含玻璃合成）、`focus-visible` 单圈 2px 焦点环、`aria-*` 语义、尊重 `prefers-reduced-motion` / `prefers-reduced-transparency` / `forced-colors`、读屏文本用 `.nvui-sr-only`。
 11. **不污染宿主**：全部 `nvui-` 前缀、无裸元素选择器、无全局重置；`!important` 只用在白名单四类共 18 条（[§9](#9-命名与工程约定)）。
 12. **描边精致化**：焦点环为单圈 2px 整数像素、不叠内圈；圆角玻璃无外框；ghost 按钮/空态/标签指示器去圆角描边；直线分隔保留 1px 玻璃分隔色。
@@ -485,11 +485,11 @@ head.addEventListener('click', () => {
 
 ## 4. 配色规范
 
-> `tokens.css` 共定义 **111 个令牌**（深色默认，挂在 `:root` 与 `.nvui-scope` 上），`.nvui-theme-light` 覆盖其中 **47 个**；`tokens.json` 是同一份数据的机器可读镜像，供构建工具与其它软件读取。本章只回答「有哪些令牌、怎么选」；玻璃表面到底能不能读，见 [4.4](#44-aa-安全玻璃与合成对比度验算)。
+> `tokens.css` 共定义 **112 个令牌**（深色默认，挂在 `:root` 与 `.nvui-scope` 上），`.nvui-theme-light` 覆盖其中 **47 个**；`tokens.json` 是同一份数据的机器可读镜像，供构建工具与其它软件读取。本章只回答「有哪些令牌、怎么选」；玻璃表面到底能不能读，见 [4.4](#44-aa-安全玻璃与合成对比度验算)。
 
 ### 4.1 深色主题令牌（默认，`:root` / `.nvui-scope`）
 
-深色是默认主题。同一组令牌同时挂在 `:root` 与 `.nvui-scope` 上：整页可用，局部容器也可用。组件样式只引用这些令牌，不写颜色字面量。本章 4.1 列出 51 个颜色、玻璃、焦点与骨架类令牌，第 5 章 15 个排版令牌，第 6 章 44 个尺寸、动效与层级令牌，再加 1 个版本令牌 `--nvui-kit-version`，合计 111 个令牌。
+深色是默认主题。同一组令牌同时挂在 `:root` 与 `.nvui-scope` 上：整页可用，局部容器也可用。组件样式只引用这些令牌，不写颜色字面量。本章 4.1 列出 51 个颜色、玻璃、焦点与骨架类令牌，第 5 章 15 个排版令牌，第 6 章 45 个尺寸、动效与层级令牌，再加 1 个版本令牌 `--nvui-kit-version`，合计 112 个令牌。
 
 **表面 / 背景（11）**
 
@@ -831,12 +831,19 @@ head.addEventListener('click', () => {
 | `--nvui-space-5` | `20px` | 松散堆栈 |
 | `--nvui-space-6` | `24px` | 空态与分区间隔 |
 
-间距刻度是 4px 基准（含 2px 与 6px、10px 两个半档）。不要写 `5px` / `7px` 这类刻度外数值；需要更密的视觉时改字号或行高，而不是压缩间距。
+间距刻度以 4px 为基准，`--nvui-space-05`（2px）/ `--nvui-space-15`（6px）/ `--nvui-space-25`（10px）是组件内部使用的半档。不要写 `5px` / `7px` 这类刻度外数值；需要更密的视觉时先选 `sm` 控件或 `compact` 密度，而不是另造间距。
 
 - 行内元素之间用 `--nvui-space-1` 或 `--nvui-space-15`；同一分组内的行之间用 `--nvui-space-2`。
 - 分组之间用 `--nvui-space-3` 到 `--nvui-space-4`；容器内边距用 `--nvui-space-4`。
 - 竖向节奏靠间距而非分隔线：能靠留白分开的，就不加 1px 线。
 - 组件内的 padding 与 gap 同样只取刻度：按钮横向 `--nvui-space-3`、竖向 `--nvui-space-15`。
+
+**组件大小与间距契约（v3.1.2 标准）**
+
+- **插件布局只选主刻度**：行内 `4px`（`space-1`）、紧凑行/操作组 `8px`（`space-2`）、同组内容 `12px`（`space-3`）、分区/容器内边距 `16px`（`space-4`）、松散堆栈 `20px`（`space-5`，仅 `.nvui-stack.is-loose`）、大分区 `24px`（`space-6`）。优先用 `.nvui-actions` / `.nvui-stack` / `.nvui-row`，它们已经绑定对应档位。
+- **半档 2 / 6 / 10px 留给 kit 组件内部**（如按钮内边距、图标微对齐），不作为插件自行排版的入口。
+- **插件不重写 kit 组件几何**：`.nvui-btn` / `.nvui-input` / `.nvui-switch-row` 等的 `height`、`padding`、`gap` 由 kit 统一管理；需要小号用尺寸档，需要更密用密度档。插件作用域不重设 `--nvui-space-*` / `--nvui-control-h*`。面板实例的宽高仍通过 `width` / `--nvui-panel-w` / `--nvui-panel-h` 调整，那是容器几何，与控件节奏分开。
+- **由测试守住**：`npm test` 包含 `test/test-layout-standard.js`，锁定间距刻度、控件高度档位与 `components.css` 的布局间距 token；样式层只保留 `.nvui-sr-only` 的光学 `margin: -1px` 作为白名单例外。
 
 ### 6.2 圆角
 
@@ -947,7 +954,8 @@ head.addEventListener('click', () => {
 
 | 令牌 | 值 | 用途 |
 | :--- | :--- | :--- |
-| `--nvui-control-h` | `32px` | 按钮与输入框统一高度 |
+| `--nvui-control-h` | `32px` | 默认控件高度（md）：按钮 / 输入框 / 下拉框 |
+| `--nvui-control-h-sm` | `28px` | 紧凑控件高度（sm）：小尺寸按钮 / 图标按钮 |
 | `--nvui-switch-w` | `36px` | 开关轨道宽 |
 | `--nvui-switch-h` | `21px` | 开关轨道高 |
 | `--nvui-switch-knob` | `15px` | 滑钮直径 |
@@ -958,7 +966,7 @@ head.addEventListener('click', () => {
 | `--nvui-panel-width` | `720px` | 插件面板最大宽度 |
 | `--nvui-panel-max-h` | `88vh` | 插件面板固定高（手机 92dvh） |
 
-面板宽度按 `width: var(--nvui-panel-w, min(var(--nvui-panel-width), 100%))` 使用，桌面定宽、窄屏自动收满；高度用固定值而非内容撑开，折叠展开只改变内部滚动区域，外框不跳变。改这 10 个令牌即可整体缩放控件，不要在组件里另写尺寸。
+面板宽度按 `width: var(--nvui-panel-w, min(var(--nvui-panel-width), 100%))` 使用，桌面定宽、窄屏自动收满；高度用固定值而非内容撑开，折叠展开只改变内部滚动区域，外框不跳变。改这 11 个令牌即可整体缩放控件，不要在组件里另写尺寸。
 
 > **v3.0.0：尺寸有了独立的运行时载体。** `createPanel` 不再往面板上写内联 `style.width/height`，
 > 改为写 `--nvui-panel-w` / `--nvui-panel-h` 两个**实例级**变量；上面那两个令牌是**全局默认值**，
@@ -976,8 +984,23 @@ head.addEventListener('click', () => {
 
 - 桌面：面板 720px × 88vh，弹窗最大 680px × 80vh。
 - 手机（600px 及以下）：面板与弹窗高度都切到 92dvh，面板改为全宽底部抽屉。
-- 控件高度统一取 `--nvui-control-h`；开关整体尺寸由 `--nvui-switch-w` / `--nvui-switch-h` / `--nvui-switch-knob` 三个令牌决定。
+- 控件高度只开放两档：`md = --nvui-control-h`（32px，默认按钮 / 输入框 / 下拉框）与 `sm = --nvui-control-h-sm`（28px，`.nvui-btn.is-sm` 与 `.nvui-icon-btn`）。本版不增加 `lg`；现有 26px 小按钮统一为 28px。
+- 开关整体尺寸由 `--nvui-switch-w` / `--nvui-switch-h` / `--nvui-switch-knob` 三个令牌决定，不强行套用控件高度。
+- API 底部按钮通过 `footer: [{ label, variant, size: 'sm' }]` 选择尺寸档；`size` 取 `'sm'` / `'md'`，缺省为 `md`，无效值回退 `md`。
 - 手机宽度下不要放大控件来「填满」屏幕：尺寸令牌不变，靠布局让内容自然流动。
+
+**面板密度（受控 opt-in，v3.1.2 标准）**
+
+默认是 `comfortable`；在面板根选择 `.nvui-panel.is-compact`，或调用 `NVUI.createPanel({ density: 'compact' })`。`compact` 只收紧容器与重复内容的节奏：头部/底部竖向 padding `12→8`、内容区内边距 `16→12`、分区标题下间距 `12→8`、输入行/开关行竖向 padding `10→6`、普通堆栈 gap `12→8`、松散堆栈 `20→16`、折叠分组间距 `8→4`（末项仍为 0）。
+
+控件高度（32 / 28）、字号、圆角和控件自身内边距在两种密度下完全一致。密度只在面板/容器根统一选择，不按单个组件混搭，也不通过重设间距 token 模拟密度；kit 未覆盖的高密度控件（例如自定义表格）先补到 kit，再按同一套规则消费。
+
+**存量插件收口顺序**
+
+1. 先删 `.nvui-btn` / `.nvui-input` / `.nvui-switch-row` 等 kit 类的局部 `height` / `padding` / `gap` 覆盖；小号按钮改用 `.is-sm` 或 `footer.size: 'sm'`，默认控件保持 md。
+2. 再把业务布局里的刻度外间距换成主刻度或 `.nvui-actions` / `.nvui-stack` / `.nvui-row`；不要在插件作用域改全局 `--nvui-space-*`。
+3. 只有长列表 / 密集表单等重复内容需要更紧时，才在面板根加 `density: 'compact'` 或 `.is-compact`；按组件逐个缩间距的规则一并移除。
+4. 跑 `npm test`，并在真实插件页面检查 28 / 32 控件是否同高、按钮组是否 8px、面板内边距是否为 16px（compact 为 12px）。
 
 ### 6.6 层级
 
@@ -1136,7 +1159,7 @@ head.addEventListener('click', () => {
 | `.nvui-btn.is-secondary` | 次级操作：主色淡底 + 主色文字 |
 | `.nvui-btn.is-ghost` | 弱操作：淡底、无描边 |
 | `.nvui-btn.is-danger` | 破坏性操作：语义红淡底 |
-| `.nvui-btn.is-sm` | 小尺寸 |
+| `.nvui-btn.is-sm` | 小尺寸：`--nvui-control-h-sm`（28px），与 `.nvui-icon-btn` 对齐；通过 `footer.size: 'sm'` 使用 |
 | `.nvui-btn.is-block` | 通栏 |
 | `.nvui-btn:disabled` | 禁用态：降透明度 + `not-allowed` |
 
@@ -1600,6 +1623,7 @@ function showToast(text, kind = 'success') {
 
 - **前缀**：组件类全部 `nvui-`，kebab-case；状态类统一 `is-` 前缀（`is-active` / `is-open` / `is-primary` / `is-closing` / `is-live` ...）。
 - **令牌命名**：`--nvui-<类别>-<档位>`；类别固定为 `bg` / `block-bg` / `glass` / `line` / `text` / `accent` / `on-accent` / `focus-ring` / `ok|warn|danger|info` / `radius` / `space` / `fs` / `fw` / `lh` / `shadow` / `duration` / `ease` / `transition` / `skeleton` / `z` 等。**新增令牌必须同步更新本 README 的令牌表与 `test/test-ui-kit.js` 的 `CORE_TOKENS` 清单**；每个 `--nvui-*` 都必须被测试显式登记，防漏登记与僵尸令牌。
+- **组件几何**：控件高度只使用 `--nvui-control-h`（32px / md）与 `--nvui-control-h-sm`（28px / sm）；布局间距只使用 `--nvui-space-*`，`components.css` 的 `gap` / `padding` / `margin` 不写裸 px（仅 `.nvui-sr-only` 的 `-1px` 光学例外）。半档 2 / 6 / 10px 只供组件内部微调；插件侧只选尺寸档、密度档或容器宽高。
 - **关键帧命名**：全部 `nvui-` 前缀，且必须被至少一处 `animation:` 引用；新增关键帧同时登记到 [§6.4.4](#644-关键帧清单16-个全部-nvui--前缀且被引用) 与 `CHANGELOG.md`。
 - **动效令牌命名**：时长 `--nvui-duration-<fast|base|slow>`，缓动 `--nvui-ease-<standard|emphasized|spring>`，循环周期 `--nvui-<效果>-duration`（`spin` / `shimmer` / `pulse`），序列参数 `--nvui-stagger-step` / `--nvui-enter-distance`；组件内不允许硬编码毫秒数（循环 / 序列动画一律走 token）。
 - **`@supports` 政策**：能力检测只用于「渐进增强的回退」，不用于区分主题；每个玻璃/模糊特性必须有对应的 `@supports not` 或媒体查询回退，且回退后视觉效果仍然可用（不透明表面）。允许的媒体查询：`prefers-reduced-motion`、`prefers-reduced-transparency`、`forced-colors`、`max-width: 600px`。
@@ -1618,7 +1642,7 @@ function showToast(text, kind = 'success') {
 - **无 emoji**：README、CSS、HTML、JS 文案中不使用 emoji。
 - **文件结构**：本目录是自包含独立项目（`package.json` / `LICENSE` / `CHANGELOG.md` / `test/` 齐全），可直接整目录复制或移动；`preview.html` 必须保持离线可打开（无 CDN、无网络请求）；文档内部链接一律用同目录相对路径，不引用父目录。
 - **版本**：kit 版本必须按 [§11.2](#112-版本一致性清单) 的清单原子同步；对外暴露的插件版本由各插件自己的 `manifest.json` 独立管理，不要求与 kit 版本一致。
-- **测试**：新增/修改组件后在本目录运行 `npm test`（等价 `node test/test-ui-kit.js`）。该测试守护「令牌完整」「组件被预览与文档覆盖」「无硬编码颜色」「WCAG 与玻璃合成对比度」「核心取值金标准」「动效/降级红线」「版本自洽」「模板副本一致」。
+- **测试**：新增/修改组件后在本目录运行 `npm test`（依次执行 `test/test-ui-kit.js` 与 `test/test-layout-standard.js`）。前者守护「令牌完整」「组件被预览与文档覆盖」「无硬编码颜色」「WCAG 与玻璃合成对比度」「核心取值金标准」「动效/降级红线」「版本自洽」「模板副本一致」；后者守护「控件 32 / 28 两档」「布局间距 token 化」「compact 密度边界」「footer.size 受控取值」。
 - **发布前检查**：`npm test` 通过后，再按 [§11.2](#112-版本一致性清单) / [§11.3](#113-git-tag-与-github-releases) 同步版本与标签；不要边改源码边改文档。
 
 ---
@@ -2224,7 +2248,7 @@ function setupPanelNav(panelEl, controller) {
 | 文件 | 作用 | 是否必须 |
 | :--- | :--- | :--- |
 | [`nvui-api.js`](nvui-api.js) | 零依赖运行时 API：用函数生成符合 §12 布局标准与 §7 无障碍契约的面板 / 行组件 / 吐司 | 可选（需要 JS 生成 DOM 时） |
-| [`tokens.json`](tokens.json) | `tokens.css` 的机器可读镜像（dark 111 / light 47），供构建工具、其它软件、AI 读取 | 可选 |
+| [`tokens.json`](tokens.json) | `tokens.css` 的机器可读镜像（dark 112 / light 47），供构建工具、其它软件、AI 读取 | 可选 |
 | [`AI-GUIDE.md`](AI-GUIDE.md) | 给 AI 编码助手的操作手册：硬约束、读文件顺序、标准流程、提示词模板、验收清单 | 可选（AI 协作时强烈建议） |
 
 不引入这三个文件不影响纯 CSS 用法；它们不改变任何既有类名、DOM 契约与 token 取值。
@@ -2295,7 +2319,8 @@ console.log(typeof NVUI.createPanel); // 'function'
 | `active` | 初始 tab key（默认第一个） |
 | `glass` | v2.8.0：`'auto'`（默认，尊重 Fast UI）/ `'force'`（仅本面板强制真玻璃）/ `'solid'`（实心）；无效值 warn + 回退 auto |
 | `actions` | 标题栏右侧额外图标按钮 `[{ icon, label, onClick }]` |
-| `footer` | 底部按钮 `[{ label, variant, onClick, close }]` |
+| `footer` | 底部按钮 `[{ label, variant, size, onClick, close }]`；`footer.size` 取 `'sm'` / `'md'`，默认 `md`，无效值回退默认 |
+| `density` | 面板密度：`'comfortable'`（默认）或 `'compact'`；`compact` 对应 `.nvui-panel.is-compact`，只收紧重复内容节奏，不改变控件高度、字号与圆角 |
 | `mount` | 挂载节点（默认 `document.body`；无效则回退 body，仍无效则中止创建） |
 | `onClose` | 关闭后回调 |
 | `destroy` | `destroy()` 时执行的清理回调（解绑自有监听、清理定时器等） |
@@ -2349,7 +2374,7 @@ settings.layoutState = NVUI.migrateStateV1toV2(old) || old;
 | `inputRow` | `label=''`、`type='text'`、`placeholder=''`；`value/min/max/step` 不设置 |
 | `accordion` | `title=''`、`summary=''`、`open=false`、`content=[]` |
 | `progress` | `value=0`（归一化 0–100）、`indeterminate=false`、`label=''` |
-| `createPanel` | `id='nvui-panel'`、`title='面板'`、`tabs=[]`、`active` 首 tab、`actions=[]`、`footer` 无、`persist=false`、`glass='auto'` |
+| `createPanel` | `id='nvui-panel'`、`title='面板'`、`tabs=[]`、`active` 首 tab、`actions=[]`、`footer` 无、`persist=false`、`glass='auto'`、`density='comfortable'` |
 | `showToast` | `message=''`、`icon='fa-solid fa-circle-info'`、`duration=3200`（0=不消失）、`dismissible=true` |
 | `.nvui-actions` | `display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end` |
 
@@ -2394,7 +2419,7 @@ panel.open();
   "generatedFrom": "tokens.css",
   "meta": { "--nvui-bg": { "group": "表面 / 背景", "type": "color", "description": "面板底色" } },
   "groupDescriptions": { "表面 / 背景": "三层表面：bg → bg-2 → bg-3，越靠内越亮" },
-  "dark": { "--nvui-bg": "#161a24", "--nvui-accent": "#8b6dff", "...": "共 111 个令牌" },
+  "dark": { "--nvui-bg": "#161a24", "--nvui-accent": "#8b6dff", "...": "共 112 个令牌" },
   "light": { "--nvui-bg": "#f7f8fc", "--nvui-accent": "#6d4df2", "...": "共 47 个覆盖" }
 }
 ```
@@ -2406,7 +2431,7 @@ panel.open();
 | `generatedFrom` | 固定为 `tokens.css`（唯一事实来源） |
 | `meta` | 每令牌一条 `{ group, type, description }`。`type` 取 `color` / `length` / `duration` / `easing` / `number` / `font` / `shadow` / `alias` / `keyword` / `other`；**75 个令牌在 CSS 里没有单独注释，`description` 是空字符串**（不编造），说明见 `groupDescriptions` |
 | `groupDescriptions` | 每个分组（16 组中有散文说明的 9 组）的一段说明 |
-| `dark` | 深色默认令牌全集（111 个），键为 `--nvui-*`，值为 CSS 文本 |
+| `dark` | 深色默认令牌全集（112 个），键为 `--nvui-*`，值为 CSS 文本 |
 | `light` | `.nvui-theme-light` 覆盖（47 个）；未覆盖的令牌继承 `dark` |
 
 用途：构建工具生成工具类 / 主题、其它软件导入设计变量、AI 不必解析 CSS 就能知道有哪些令牌、设计工具做令牌映射。

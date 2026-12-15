@@ -261,7 +261,7 @@ dialog.nvui-tl > .nvui-toast-stack {
 
 .nvui-modal-ver {
     flex-shrink: 0;
-    padding: 1px var(--nvui-space-15);
+    padding: var(--nvui-space-05) var(--nvui-space-15);
     border-radius: var(--nvui-radius-pill);
     background: var(--nvui-block-bg);
     color: var(--nvui-text-3);
@@ -308,8 +308,8 @@ dialog.nvui-tl > .nvui-toast-stack {
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
-    width: 28px;
-    height: 28px;
+    width: var(--nvui-control-h-sm);
+    height: var(--nvui-control-h-sm);
     padding: 0;
     border: none;
     border-radius: var(--nvui-radius-sm);
@@ -435,7 +435,7 @@ dialog.nvui-tl > .nvui-toast-stack {
 }
 
 .nvui-btn.is-sm {
-    min-height: 26px;
+    min-height: var(--nvui-control-h-sm);
     padding: var(--nvui-space-1) var(--nvui-space-25);
     font-size: var(--nvui-fs-xs);
 }
@@ -962,7 +962,7 @@ dialog.nvui-tl.nvui-theme-light select.nvui-input,
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
+    gap: var(--nvui-space-15);
     flex: 0 0 auto;
     padding: var(--nvui-space-2) var(--nvui-space-3);
     border: none;
@@ -1203,7 +1203,7 @@ dialog.nvui-tl.nvui-theme-light select.nvui-input,
 
 .nvui-alert > i {
     flex-shrink: 0;
-    margin-top: 3px;
+    margin-top: var(--nvui-space-05);
 }
 
 .nvui-alert.is-checking {
@@ -1335,7 +1335,7 @@ dialog.nvui-tl.nvui-theme-light select.nvui-input,
     display: inline-flex;
     align-items: center;
     gap: var(--nvui-space-1);
-    padding: 2px var(--nvui-space-2);
+    padding: var(--nvui-space-05) var(--nvui-space-2);
     border-radius: var(--nvui-radius-pill);
     background: var(--nvui-block-bg);
     color: var(--nvui-text-2);
@@ -1372,7 +1372,7 @@ dialog.nvui-tl.nvui-theme-light select.nvui-input,
     display: inline-flex;
     align-items: center;
     gap: var(--nvui-space-1);
-    padding: 2px var(--nvui-space-2);
+    padding: var(--nvui-space-05) var(--nvui-space-2);
     border-radius: var(--nvui-radius-xs);
     background: var(--nvui-block-bg);
     color: var(--nvui-text-2);
@@ -1862,7 +1862,7 @@ dialog.nvui-tl.nvui-theme-light select.nvui-input,
 }
 
 .nvui-code {
-    padding: 1px var(--nvui-space-1);
+    padding: var(--nvui-space-05) var(--nvui-space-1);
     border-radius: var(--nvui-radius-xs);
     background: var(--nvui-code-bg);
     color: var(--nvui-text-2);
@@ -2215,7 +2215,7 @@ dialog.nvui-tl.nvui-theme-light select.nvui-input,
         transparent 1.5px 4px
     );
     background-clip: content-box;
-    padding: 4px;
+    padding: var(--nvui-space-1);
     box-sizing: border-box;
 }
 
@@ -2359,7 +2359,7 @@ dialog.nvui-tl[data-nvui-glass="force"] .nvui-panel {
     justify-content: center;
     gap: var(--nvui-space-1);
     flex-shrink: 0;
-    padding: 2px var(--nvui-space-2);
+    padding: var(--nvui-space-05) var(--nvui-space-2);
     border: none;
     outline: none;
     border-radius: var(--nvui-radius-pill);
@@ -2462,6 +2462,51 @@ dialog.nvui-tl[data-nvui-glass="force"] .nvui-panel {
 .nvui-panel-heading > .nvui-section-title {
     flex: 1 1 auto;
     min-width: 0;
+}
+
+/* ==========================================================================
+ * v3.1.2 标准：面板密度（受控 opt-in）
+ * --------------------------------------------------------------------------
+ * 默认 comfortable；createPanel({ density: 'compact' }) 或手动在面板根加
+ * .is-compact 后启用。compact 只收紧容器与重复内容的节奏：
+ * 控件高度（32 / 28）、字号、圆角和控件内边距保持不变。
+ * ========================================================================== */
+.nvui-panel.is-compact .nvui-panel-header,
+.nvui-panel.is-compact .nvui-panel-footer {
+    padding-top: var(--nvui-space-2);
+    padding-bottom: var(--nvui-space-2);
+}
+
+.nvui-panel.is-compact .nvui-panel-body {
+    padding: var(--nvui-space-3);
+}
+
+.nvui-panel.is-compact .nvui-panel-heading {
+    margin-bottom: var(--nvui-space-2);
+}
+
+.nvui-panel.is-compact .nvui-input-row,
+.nvui-panel.is-compact .nvui-switch-row {
+    padding-top: var(--nvui-space-15);
+    padding-bottom: var(--nvui-space-15);
+}
+
+.nvui-panel.is-compact .nvui-stack {
+    gap: var(--nvui-space-2);
+}
+
+.nvui-panel.is-compact .nvui-stack.is-loose {
+    gap: var(--nvui-space-4);
+}
+
+.nvui-panel.is-compact .nvui-acc,
+.nvui-panel.is-compact .nvui-panel-body > .nvui-acc {
+    margin-bottom: var(--nvui-space-1);
+}
+
+.nvui-panel.is-compact .nvui-acc:last-child,
+.nvui-panel.is-compact .nvui-panel-body > .nvui-acc:last-child {
+    margin-bottom: 0;
 }
 
 /* 面板内的顶部标签条：桌面常显；横向内边距交给 panel 统一 */
@@ -2576,7 +2621,7 @@ dialog.nvui-tl[data-nvui-glass="force"] .nvui-panel {
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 2px;
+        gap: var(--nvui-space-05);
         flex: 1 1 0;
         min-width: 0;
         /* 触控尺寸下限（2026-11-16，GH-#21）：26px 满足 WCAG 2.5.8 AA 的 24px，
@@ -2913,5 +2958,3 @@ dialog.nvui-tl.nvui-solid .nvui-panel {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
 }
-
-

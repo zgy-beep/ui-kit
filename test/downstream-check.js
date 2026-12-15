@@ -48,10 +48,10 @@ function main() {
     else if (pkg) ok(`package.json 版本 ${apiVersion}`);
 
     const darkKeys = Object.keys(tokensJson.dark || {});
-    if (darkKeys.length !== 111) fail(`tokens.json dark 令牌 ${darkKeys.length}，期望 111`);
-    else ok('tokens.json dark 111');
+    if (darkKeys.length !== 112) fail(`tokens.json dark 令牌 ${darkKeys.length}，期望 112`);
+    else ok('tokens.json dark 112');
 
-    for (const key of ['--nvui-glass-bg', '--nvui-glass-blur', '--nvui-kit-version', '--nvui-z-layer']) {
+    for (const key of ['--nvui-glass-bg', '--nvui-glass-blur', '--nvui-kit-version', '--nvui-z-layer', '--nvui-control-h-sm']) {
         if (!tokensJson.dark || !(key in tokensJson.dark)) fail(`tokens.json dark 缺少 ${key}`);
     }
     if (!failures.length) ok('关键 token 齐全');

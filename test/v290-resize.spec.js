@@ -296,12 +296,22 @@ function record(id, name, pass, detail, ms) {
         grip.dispatchEvent(new KeyboardEvent('keydown', {
             key: 'ArrowRight', shiftKey: true, bubbles: true, cancelable: true,
         }));
-        return window.__wait(420).then(() => {
-            const saved = store.data['nvui_state_k2'];
-            return {
-                pass: !!saved && !!saved.size && saved.size.w === 752,
-                detail: JSON.stringify(saved),
+        /* 250ms 防抖在高负载 CI 上可能晚于固定 420ms 才落盘；改为有限轮询，
+           只放宽等待上限，不放宽 width 必须精确为 752 的断言。 */
+        const deadline = Date.now() + 1500;
+        return new Promise((resolve) => {
+            const poll = () => {
+                const saved = store.data['nvui_state_k2'];
+                if (saved || Date.now() >= deadline) {
+                    resolve({
+                        pass: !!saved && !!saved.size && saved.size.w === 752,
+                        detail: JSON.stringify(saved),
+                    });
+                    return;
+                }
+                setTimeout(poll, 25);
             };
+            poll();
         });
     });
 

@@ -399,7 +399,7 @@ const allTokens = new Set(Object.keys(darkMap).concat(Object.keys(lightMap)).fil
 const definedTokens = new Set([...tokensClean.matchAll(/(--nvui-[\w-]+)\s*:/g)].map((m) => m[1]));
 
 /**
- * CORE_TOKENS：tokens.css v2.8.0 全部 111 个令牌的「显式固化清单」。
+ * CORE_TOKENS：tokens.css 全部 112 个令牌的「显式固化清单」。
  * 故意运行时从文件读取，防止令牌被静默删除/漏登记；新增令牌必须同步登记到这里。
  * 金标准（GOLDEN_*）另行锁定关键取值。
  */
@@ -425,6 +425,7 @@ const CORE_TOKENS = [
     '--nvui-ease-emphasized', '--nvui-ease-spring', '--nvui-transition', '--nvui-transition-slow',
     '--nvui-spin-duration', '--nvui-shimmer-duration', '--nvui-pulse-duration', '--nvui-stagger-step',
     '--nvui-enter-distance', '--nvui-skeleton-bg', '--nvui-skeleton-shine', '--nvui-control-h',
+    '--nvui-control-h-sm',
     '--nvui-switch-w', '--nvui-switch-h', '--nvui-switch-knob', '--nvui-switch-knob-offset',
     '--nvui-switch-knob-on', '--nvui-modal-width', '--nvui-modal-max-h',
     '--nvui-panel-width', '--nvui-panel-max-h', '--nvui-z-layer',
@@ -433,8 +434,8 @@ const CORE_TOKENS = [
 ];
 const CORE_SET = new Set(CORE_TOKENS);
 
-check('CORE_TOKENS 显式登记 tokens.css 全量令牌（111 个且无重复）',
-    CORE_TOKENS.length === 111 && CORE_SET.size === 111,
+check('CORE_TOKENS 显式登记 tokens.css 全量令牌（112 个且无重复）',
+    CORE_TOKENS.length === 112 && CORE_SET.size === 112,
     `清单 ${CORE_TOKENS.length} 个 / 去重 ${CORE_SET.size} 个`);
 const notRegistered = [...definedTokens].filter((t) => !CORE_SET.has(t));
 check('tokens.css 定义的每个令牌都在 CORE_TOKENS 中（防漏登记）',
@@ -473,8 +474,8 @@ for (const [label, cssMap, jsonMap] of [['dark', darkMap, tokensJson.dark], ['li
         if (!(k in cssMap)) tokensJsonDrift.push(`${label}:${k} 多余`);
     }
 }
-check('tokens.json 与 tokens.css 解析结果逐值一致（dark 111 / light 47 覆盖）',
-    !!tokensJson.dark && Object.keys(tokensJson.dark).length === 111
+check('tokens.json 与 tokens.css 解析结果逐值一致（dark 112 / light 47 覆盖）',
+    !!tokensJson.dark && Object.keys(tokensJson.dark).length === 112
     && !!tokensJson.light && Object.keys(tokensJson.light).length === 47
     && tokensJson.version === KIT_VERSION
     && tokensJsonDrift.length === 0,
@@ -2486,6 +2487,9 @@ if (tplMissing.length === 0) {
         readText(FILES.aiGuide).includes('st-extension-template')
         && readText(FILES.aiGuide).includes('focusFallback'));
 }
+
+// ==================== 组件大小与间距标准（独立守护文件，随 npm test 一起执行） ====================
+require('./test-layout-standard.js');
 
 // ==================== 汇总 ====================
 console.log(`\n=== UI Kit 规范测试结果: 通过 ${pass}, 失败 ${fail} ===`);
