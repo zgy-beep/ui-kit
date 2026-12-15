@@ -6,6 +6,19 @@
 - 新增组件 / 新增 token（不破坏既有 DOM 与取值）：小版本（2.x.0）
 - 重命名类 / token、删除 token、修改 DOM 契约：大版本（x.0.0）
 
+## v3.1.2（2026-12-15）· 组件大小与间距标准落地（PATCH）
+
+本次为维护者指定的向后兼容 PATCH：公开 token 从 111 增至 112，新增受控的可选尺寸与密度档位；既有默认调用、DOM 结构与持久化格式保持兼容。
+
+- **两档控件高度**：新增 `--nvui-control-h-sm: 28px`；默认 `md` 仍为 `--nvui-control-h: 32px`。`.nvui-btn.is-sm` 从 26px 对齐到 28px，与 `.nvui-icon-btn` 一致；输入框 / 下拉框保持 32px，不新增 `lg`。
+- **间距 token 化**：`components.css` 的 `gap / padding / margin` 不再写刻度外裸 px（仅保留 `.nvui-sr-only` 的 `-1px` 光学例外）；标签间距 7px → 6px，其余按 4px 基准与 2 / 6 / 10px 组件内部半档收敛。
+- **受控面板密度**：`createPanel({ density: 'compact' })` 或 `.nvui-panel.is-compact` 只收紧面板容器与重复行节奏；控件高度、字号、圆角及控件内边距不变。默认仍为 `comfortable`；非法密度告警并回退默认。
+- **footer 尺寸入口**：`footer: [{ label, variant, size: 'sm' }]` 支持 `sm / md`，缺省 `md`，无效值告警并回退默认；`defaults.createPanel.density === 'comfortable'`。
+- **规范与守护**：README §6.1 / §6.5 新增组件大小与间距契约、面板密度契约、存量插件收口顺序；AI-GUIDE 硬约束同步。新增 `test/test-layout-standard.js`（随 `npm test` 执行）与 `test/layout-standard.spec.js`（随 `test:browser` 执行），并收稳 resize K7 的防抖轮询等待。
+- **模板同步**：`st-extension-template/ui-kit/` 的四个运行资产已与根目录同步；`tokens.json` mirror 与 `tokens.css` 逐值一致。
+
+验证：`npm test` 373/0（另布局规范 10/10）；`verify:all --no-browser` 7 项通过 / 3 个浏览器步骤按参数跳过；`test:browser` 全链通过；`test:stress` 通过；`test:e2e` 52 项通过、0 失败、6 项因宿主机不可达跳过。
+
 ## v3.1.1（2026-11-17）· 面板布局、键盘焦点与销毁修复（PATCH）
 
 - GH-#23：`setLayoutState()` 导入的尺寸、标签和折叠状态在下一次打开时生效。静默导入只应用到内存。

@@ -29,6 +29,7 @@
 
 | 版本 | 日期 | 类型 | 内容一句话 | 出口数据 |
 | :--- | :--- | :--- | :--- | :--- |
+| v3.1.2 | 2026-12-15 | PATCH | 组件大小与间距标准落地：控件两档 32 / 28、间距 token 化、面板 compact 密度、footer.size 与静态/浏览器守护（tokens 112） | `npm test` 373/0 + 布局规范 10/10；`verify:all --no-browser` 7 通过 / 3 跳过；`test:browser` 全绿；`test:stress` 通过；`test:e2e` 52 通过 / 6 宿主跳过 |
 | v3.1.1 | 2026-11-17 | PATCH | [发布](https://github.com/zgy-beep/ui-kit/releases/tag/v3.1.1)修复布局持久化、尺寸复位、键盘焦点与销毁生命周期（GH-#23–GH-#29） | `verify:all` 10/10，静态 373/373，实机冒烟 54/54，E2E 58/58，专项回归 7/7，发布 ZIP 内 7 文件校验通过 |
 | v3.1.0 | 2026-11-16 | MINOR | 线路 D：移除 `data-nvui-legacy-size` 过渡开关，尺寸只走 CSS 变量一条路径；V2 改直接证明下游 CSS 接管、V3 改防复活断言 | `verify:all` 10/10；373/0；`test:sizevars` 8/8；实机 35+19；e2e 58/0；token / 组件类 / 导出面不变 |
 | v3.0.0 | 2026-11-16 | MAJOR | 线路 C 四项：尺寸载体换轨（内联 px → `--nvui-panel-w` / `--nvui-panel-h`）+ 状态 v2 + `migrateStateV1toV2()` + `data-nvui-legacy-size` 过渡开关；四套按钮组归一为零 specificity；`tokens.json` schema 2；兼容矩阵硬门禁 | `verify:all` 10/10；373/0；浏览器 455+18+217+12+11+10+9+8+10+11+8+8；实机 35+19；e2e 58/0；组件类 84 / 导出 29 |

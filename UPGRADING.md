@@ -1,8 +1,19 @@
-# UPGRADING · v3.1.1
+# UPGRADING · v3.1.2
 
-本文件是**常青升级指南**：当前版本是 v3.1.1。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
+本文件是**常青升级指南**：当前版本是 v3.1.2。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
 [MIGRATION-v3.md](MIGRATION-v3.md)**；再往前的历史版本差异见 [MIGRATION-v2.md](MIGRATION-v2.md)。
 下文各节按版本从新到旧排列，历史小节保留其**当时**的版本号，不要拿它当当前版本。
+
+## 3.1.1 → 3.1.2
+
+用同一个 tag 下的 `tokens.css`、`components.css`、`nvui-api.js` 和 `tokens.json` 覆盖现有资产。
+默认调用保持兼容：小按钮 `.nvui-btn.is-sm` 由 26px 对齐到 `--nvui-control-h-sm` 的 28px（与 `.nvui-icon-btn` 一致），
+组件内刻度外间距统一回现有 token；`createPanel()` 默认仍是 `density: 'comfortable'`，footer 按钮默认仍是 md。
+
+- 需要小号底部操作时使用 `footer: [{ label, variant, size: 'sm' }]`，不再自己覆盖按钮高度。
+- 需要更长列表或密集表单时使用 `createPanel({ density: 'compact' })` / `.nvui-panel.is-compact`；它会收紧容器与重复行的间距，但控件高度、字号和圆角保持不变。
+- 按 README §6.5「存量插件收口顺序」移除对 `.nvui-btn` / `.nvui-input` / `.nvui-switch-row` 等 kit 类的局部几何覆盖，业务布局间距改用主刻度 token 或 `.nvui-actions` / `.nvui-stack` / `.nvui-row`。
+- 覆盖后用 `NVUI.selfCheck({ expect: '3.1.2' })` 核对版本；新增静态与浏览器规范守护分别位于 `test/test-layout-standard.js` 与 `test/layout-standard.spec.js`。
 
 ## 3.1.0 → 3.1.1
 
