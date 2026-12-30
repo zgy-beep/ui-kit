@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 
 const browserDeps = require('../../scripts/resolve-browser');
+const { dismissHostDialogs } = require('./host-ready');
 const { chromium } = browserDeps.requirePlaywright();
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -42,6 +43,11 @@ async function openPage(browser, opts) {
     page.on('pageerror', (e) => logs.push(`[pageerror] ${e.message}`));
     await page.goto(HOST, { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(9000);
+    await dismissHostDialogs(page);
+    await page.waitForTimeout(300);
+    /* 宿主自身或第三方扩展在页面加载期可能产生 console error（例如 about:srcdoc 的
+       Permissions-Policy unload 告警）；无控制台错误断言只针对注入 kit 之后。 */
+    logs.length = 0;
     await page.addStyleTag({ path: A.tokens });
     await page.addStyleTag({ path: A.comp });
     await page.addScriptTag({ path: A.api });
@@ -95,11 +101,17 @@ const BUILD = function (cfg) {
         nvui: window.NVUI && window.NVUI.version,
         glass: (() => { try { return NVUI.detectGlassSupport(); } catch (e) { return 'ERR ' + e.message; } })(),
         bodyClass: document.body.className,
+        hostFastUi: /\bno-blur\b/.test(document.body.className),
+        htmlClass: document.documentElement.className,
+        /* 宿主已装第三方扩展时页面可能已有隐藏的 .nvui-panel；destroy 断言只要求回到这个基线 */
+        hostPanels: document.querySelectorAll('.nvui-panel').length,
         reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
     }));
     console.log('ENV', JSON.stringify(env));
     ok('注入后 NVUI 可用且版本匹配', env.nvui === PKG_VERSION, env.nvui + ' vs ' + PKG_VERSION);
-    ok('宿主未强制禁用模糊（no-blur 不存在）', !/\bno-blur\b/.test(env.bodyClass), env.bodyClass);
+    const envGlassOk = env.hostFastUi ? env.glass === false : env.glass === true;
+    ok('宿主玻璃策略已识别（Fast UI → 不支持玻璃，否则支持）', envGlassOk,
+        `fastUI=${env.hostFastUi} glass=${env.glass}`);
 
     await page.evaluate(BUILD, { id: 'smoke_panel' });
     await sleep(500);
@@ -122,6 +134,7 @@ const BUILD = function (cfg) {
             overlayBg: ovcs.backgroundColor,
             topTag: top && (top.id || top.className || top.tagName),
             inside: !!(top && panel.contains(top)),
+            htmlClass: document.documentElement.className,
             docH: document.documentElement.scrollHeight,
             winH: innerHeight,
             vw: innerWidth,
@@ -135,7 +148,11 @@ const BUILD = function (cfg) {
             JSON.stringify(geo.rect));
         ok('载体 z-index 在专属档（≥1e6）', parseInt(geo.carrierZ, 10) >= 1000000, geo.carrierZ);
         ok('面板中心点命中自身（未被宿主遮挡）', geo.inside, geo.topTag);
-        ok('玻璃生效（backdrop-filter 非 none）', geo.panelBlur && geo.panelBlur !== 'none', geo.panelBlur);
+        const glassOn = env.hostFastUi
+            ? geo.panelBlur === 'none' && /\/\s*0?\.9\d+\s*\)/.test(geo.panelBg) && /\bnvui-glass-fallback\b/.test(geo.htmlClass)
+            : !!(geo.panelBlur && geo.panelBlur !== 'none');
+        ok(env.hostFastUi ? 'Fast UI 下玻璃按近不透明回退（blur none / alpha ≥ 0.9 / 根回退类）' : '玻璃生效（backdrop-filter 非 none）',
+            glassOn, `${geo.panelBlur} / ${geo.panelBg} / html=${geo.htmlClass}`);
         ok('面板背景为半透明（alpha < 1）',
             /rgba?\([^)]*,\s*0?\.\d+\)/.test(geo.panelBg) || /\/\s*0?\.\d+\s*\)/.test(geo.panelBg),
             geo.panelBg);
@@ -268,7 +285,8 @@ const BUILD = function (cfg) {
             nvui: typeof window.NVUI,
         };
     });
-    ok('destroy 后 DOM 清理干净', !destroy.layer && !destroy.overlay && destroy.panels === 0, JSON.stringify(destroy));
+    ok('destroy 后 DOM 清理干净', !destroy.layer && !destroy.overlay && destroy.panels === env.hostPanels,
+        JSON.stringify(Object.assign({}, destroy, { hostPanels: env.hostPanels })));
     ok('destroy 后 NVUI 仍在', destroy.nvui === 'object');
 
     // 浅色主题截图

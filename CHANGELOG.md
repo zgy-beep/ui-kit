@@ -6,6 +6,20 @@
 - 新增组件 / 新增 token（不破坏既有 DOM 与取值）：小版本（2.x.0）
 - 重命名类 / token、删除 token、修改 DOM 契约：大版本（x.0.0）
 
+## v3.3.2（2026-12-30）· ST 1.20.2 宿主实机回归（PATCH）
+
+测试与工程脚本 PATCH：补齐 SillyTavern 1.20.2 真实宿主实机回归，并让宿主 / e2e 测试对首次启动弹窗、Fast UI 与第三方扩展鲁棒；4 个运行资产仅版本号变化，运行语义零变化；token（113 / 48）、组件类、`!important`（18）、顶层导出（29）、DOM 与持久化格式均不变。
+
+- **ST 1.20.2 实机结果**：`git archive 1.20.2` 解到 gitignored 的 `st-lab-out/st-1.20.2`（独立 dataRoot + `node server.js --port 8012`，全新默认配置 `fast_ui_mode: true` → `body.no-blur`）。`test:host`：主套 **35/35**（Fast UI 回退分支）与 **35/35**（lab `fast_ui_mode: false` 的玻璃分支）、深水区 **19/19**；`test:e2e --require-host`：**58/58，Skipped 0**（含 6 条宿主用例 T1-R4-01..05 / T4-SC-05）。
+- **宿主测试前置 `test/host/host-ready.js`**：`dismissHostDialogs(page)` 在注入 kit 前逐个点掉宿主已打开的 `<dialog class="popup">`（ST 1.20 空 dataRoot 首次启动会弹「欢迎来到 SillyTavern!」，遮挡面板并拦截焦点 / 键盘）；`smoke-panel`、`smoke-deep`、`test-e2e-v250` 共用；只点弹窗自带的确认 / 关闭按钮，不写宿主设置。
+- **`smoke-panel` 适配宿主差异**：玻璃断言按 `body.no-blur` 分支——Fast UI 下要求 `detectGlassSupport() === false`、根节点 `.nvui-glass-fallback`、面板 `blur none` 且 alpha ≥ 0.9 近不透明回退；否则要求 `backdrop-filter` 非 none。无控制台错误断言改为只统计注入 kit 之后（注入前清空日志），`destroy` 面板计数改为回到注入前基线，容忍宿主第三方扩展预置的隐藏 `.nvui-panel` 与加载期 `about:srcdoc` `unload` 告警。
+- **`smoke-deep` 退出码**：此前 19 条有失败也 `exit 0`，现失败时 `process.exit(1)`，不再「跳过即通过」。
+- **`test-e2e-v250` 新增 `--require-host`**：宿主用例被 SKIP 时以退出码 1 结束（默认仍为显式 SKIP + 退出码 0）；未连宿主时实测 `--require-host` = 1、默认 = 0。
+- **ST 1.19.0 复跑（本机已装扩展环境）**：主套 35/35、深水区 19/19、e2e 58/58；本机第三方扩展 `novel-stream` 预置了一个隐藏 `.nvui-panel`，另有 `about:srcdoc` unload 告警，测试已按基线 / 注入后日志容忍，不是 kit 回归。
+- **文档**：TEST_INFRA §2.1（`--require-host`）/ §2.3（弹窗清理）/ §3.2（1.20.2 实机记录）；test/README 宿主与 e2e 说明；README §11.5 实机验证记录、§10.10 / §11.4 行；ROADMAP 宿主补跑状态；UPGRADING 3.3.1 → 3.3.2；AI-GUIDE 历史。
+
+验证：`npm test` 387/0；`visual:self` 7/7；`verify:release --self-test` 18/18；`verify:all` 11/11（pack v3.3.2、浏览器 19 套、perf 7/7）；ST 1.20.2 `test:host` 35/35 + 19/19（Fast UI 35/35 + glass 35/35）与 `test:e2e --require-host` 58/58 / 0 skipped。
+
 ## v3.3.1（2026-12-30）· 四态视觉回归冒烟（PATCH）
 
 测试与工程脚本 PATCH：新增零第三方依赖的四态视觉回归冒烟与入库基线；4 个运行资产仅版本号变化，运行语义零变化；token 数量（113 / 48）、组件类、`!important`（18）、顶层导出（29）、DOM 结构、持久化格式、视觉与兼容矩阵均不变。

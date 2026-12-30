@@ -37,6 +37,7 @@ Options supported:
 - `--tier=1|2|3|4`: Run only the specified test tier.
 - `--filter=<regex>`: Filter tests by pattern in test name.
 - `--no-host`: Skip live SillyTavern host tests (running purely in local browser contexts). The skipped cases are still recorded explicitly as `SKIP` with a reason.
+- `--require-host`: Keep explicit `SKIP` records but exit 1 when any live-host case is skipped — use it when the run must prove a real host (e.g. ST 1.20.2). Default exit code remains 0 for SKIP-only runs.
 - `--verbose`: Echo detailed console logs and diagnostic payloads.
 
 When the host does not answer within 3s, a normal run also records the 6 host cases as `SKIP` (reason includes the connection error) instead of silently dropping them. A `--no-host` run selects 58 declared cases: 52 execute and 6 are skipped; `--tier` / `--filter` may reduce the selected subset and are reported as `Not selected`.
@@ -62,6 +63,7 @@ node test/issue-13-14-focus-escape.spec.js
 - `test-issue-11-accordion.js` (#11) starts its own ephemeral server. Optional env: `ST_CHROME` (Chrome executable); `playwright-core` resolves via `NODE_PATH` or the built-in fallback.
 - `issue-12-optgroup-dark-theme.spec.js` (#12) checks both asset copies, theme variants, Kit carrier bounds and computed `optgroup` colors; the native popup's pixels still require manual Windows Chrome inspection.
 - `issue-13-14-focus-escape.spec.js` (#13 / #14) sends real Tab, Shift+Tab and Escape keys against both asset copies, including a host modal that prevents its own `cancel`.
+- Live-host runs (`test/host/smoke-*.js` and the 6 host cases in `test-e2e-v250.js`) call `test/host/host-ready.js` → `dismissHostDialogs(page)` after page load and before injecting kit: SillyTavern 1.20+ on an empty dataRoot opens a first-run `<dialog class="popup">` (top layer) that would otherwise cover the panel and block focus / keyboard. It only clicks the dialog's own confirm / close button and never writes host settings. `smoke-panel` branches its glass assertion on `body.no-blur` (Fast UI default → `.nvui-glass-fallback` + near-opaque 0.97; otherwise `backdrop-filter` active), clears console logs before injection (so host-load noise such as `about:srcdoc` unload warnings is excluded), and compares the post-destroy `.nvui-panel` count against the pre-injection baseline (third-party extensions may ship hidden panels). `smoke-deep` exits 1 on any failure.
 
 ---
 
@@ -156,6 +158,22 @@ accordion 与持久化已抽到模块级 `createAccordionRegistry()` / `createPe
 **重构后复验（2026-11-16，G-01 第一步）**：`createPanel()` 内 accordion 子系统抽成
 `createAccordionRegistry(ctx)` 后重跑同一套，结果 **35/35 + 19/19**，与基线逐条一致；
 同时浏览器 4 spec（455 + 18 + 217 + 15）全绿。基线因此可作为后续拆持久化 / 焦点 / 玻璃的对照。
+
+**ST 1.20.2 实机复验（2026-12-30，v3.3.2）**：将上游 tag `1.20.2` 用 `git archive` 解到 gitignored 的
+`st-lab-out/st-1.20.2`，独立 `dataRoot` 启动（`node server.js --port 8012`，全新默认配置
+`fast_ui_mode: true` → `body.no-blur`；首次启动会弹「欢迎来到 SillyTavern!」模态，由
+`host/host-ready.js` 点掉）。结果：
+
+| 套件 | Fast UI 默认（no-blur） | Fast UI 关闭（玻璃） |
+| :--- | :--- | :--- |
+| `test/host/smoke-panel.js` | **35 / 35** | **35 / 35** |
+| `test/host/smoke-deep.js` | **19 / 19** | —（同一服务，Fast UI 小节自行切换 no-blur） |
+| `test/test-e2e-v250.js --require-host` | **58 / 58，Skipped 0**（含 T1-R4-01..05、T4-SC-05） | — |
+
+- Fast UI 默认分支验证的是 kit 的宿主适配：`detectGlassSupport() === false`、根节点 `.nvui-glass-fallback`、面板 `blur none` 且 alpha 0.97 近不透明回退；关闭 Fast UI 后验证 `backdrop-filter: blur(48px) saturate(1.9) brightness(1.12)` 玻璃生效。
+- `--require-host` 反向验证：宿主不可达时 `--require-host` 退出码 1（`--tier=1` 报 5 条宿主用例被跳过），默认模式仍为 0 并显式列出 SKIP。
+- ST 1.19.0（本机已装扩展环境）复跑：主套 35/35、深水区 19/19、e2e 58/58；该宿主装了第三方扩展，页面预置一个隐藏 `.nvui-panel`（`novel-stream`）并有一条 `about:srcdoc` unload 告警，测试按注入前基线与注入后日志容忍。
+- 未发现 ST 1.20.2 的宿主 DOM / 浮层兼容差异，兼容矩阵宿主最低仍为 1.12.0。
 
 前置条件：真实宿主在跑、Chrome 存在、`playwright-core` 可解析。缺任一条件时脚本以
 退出码 2 结束并打印修复命令，不会被误当成断言失败（Roadmap A2 的验收口径之一）。

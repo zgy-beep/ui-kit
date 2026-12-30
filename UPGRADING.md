@@ -1,8 +1,15 @@
-# UPGRADING · v3.3.1
+# UPGRADING · v3.3.2
 
-本文件是**常青升级指南**：当前版本是 v3.3.1。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
+本文件是**常青升级指南**：当前版本是 v3.3.2。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
 [MIGRATION-v3.md](MIGRATION-v3.md)**；再往前的历史版本差异见 [MIGRATION-v2.md](MIGRATION-v2.md)。
 下文各节按版本从新到旧排列，历史小节保留其**当时**的版本号，不要拿它当当前版本。
+
+## 3.3.1 → 3.3.2
+
+4 个运行资产（`tokens.css` / `components.css` / `nvui-api.js` / `tokens.json`）除版本号外无任何变化，覆盖即可；无需改业务代码。
+
+- 本版只更新测试基建与文档：ST 1.20.2 宿主实机回归通过（`test:host` 35/35 + 19/19，`test:e2e --require-host` 58/58 / 0 skipped）；宿主脚本新增启动弹窗清理 `test/host/host-ready.js`、`smoke-panel` 按 `body.no-blur` 分支断言、`smoke-deep` 失败退出码 1、e2e 新增 `--require-host`。
+- 覆盖后用 `NVUI.selfCheck({ expect: '3.3.2' })` 核对版本。
 
 ## 3.3.0 → 3.3.1
 

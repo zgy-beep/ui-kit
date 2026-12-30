@@ -14,11 +14,15 @@
  *   node test/test-e2e-v250.js --tier=3
  *   node test/test-e2e-v250.js --tier=4
  *   node test/test-e2e-v250.js --no-host
+ *   node test/test-e2e-v250.js --require-host
  *   node test/test-e2e-v250.js --filter=<pattern>
  *
  * --no-host (or an unreachable host) does not silently drop tests: the six
  * live-host cases (T1-R4-01..05, T4-SC-05) are recorded as SKIP with an
  * explicit reason, and the summary reports passed/failed/skipped separately.
+ *
+ * --require-host turns those explicit SKIPs into a non-zero exit code; use it
+ * when the run is supposed to prove live-host compatibility (e.g. ST 1.20+).
  */
 'use strict';
 
@@ -31,6 +35,7 @@ const crypto = require('crypto');
 
 /* 依赖解析统一到 scripts/resolve-browser.js（Roadmap A2） */
 const browserDeps = require('../scripts/resolve-browser');
+const { dismissHostDialogs } = require('./host/host-ready');
 
 function resolvePlaywright() {
     return browserDeps.requirePlaywright();
@@ -64,6 +69,7 @@ const options = {
     tier: null,
     filter: null,
     noHost: false,
+    requireHost: false,
     verbose: false,
 };
 
@@ -74,6 +80,8 @@ for (const arg of args) {
         options.filter = new RegExp(arg.split('=')[1], 'i');
     } else if (arg === '--no-host') {
         options.noHost = true;
+    } else if (arg === '--require-host') {
+        options.requireHost = true;
     } else if (arg === '--verbose') {
         options.verbose = true;
     }
@@ -1094,6 +1102,7 @@ async function main() {
             const tGoto = Date.now();
             await hostPage.goto(HOST_URL, { waitUntil: 'domcontentloaded', timeout: 15000 });
             await hostPage.waitForTimeout(3000);
+            await dismissHostDialogs(hostPage);
 
             // Inject local kit assets
             await hostPage.addStyleTag({ path: PATHS.tokensCss });
@@ -1782,6 +1791,7 @@ async function main() {
 
                 await hostPage.goto(HOST_URL, { waitUntil: 'domcontentloaded', timeout: 15000 });
                 await hostPage.waitForTimeout(3000);
+                await dismissHostDialogs(hostPage);
 
                 await hostPage.addStyleTag({ path: PATHS.tokensCss });
                 await hostPage.addStyleTag({ path: PATHS.componentsCss });
@@ -1859,7 +1869,11 @@ async function main() {
         console.log(`\x1b[32m\x1b[1m✔ No failed E2E tests${skipNote}\x1b[0m\n`);
     }
 
-    process.exit(exitCodeFor(summary));
+    if (options.requireHost && summary.skipped > 0) {
+        console.log(`\x1b[31m\x1b[1m--require-host: ${summary.skipped} 条宿主用例被跳过，按失败处理\x1b[0m\n`);
+    }
+
+    process.exit(exitCodeFor(summary) || (options.requireHost && summary.skipped > 0 ? 1 : 0));
 }
 
 if (require.main === module) {

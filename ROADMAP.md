@@ -29,6 +29,7 @@
 
 | 版本 | 日期 | 类型 | 内容一句话 | 出口数据 |
 | :--- | :--- | :--- | :--- | :--- |
+| v3.3.2 | 2026-12-30 | PATCH | ST 1.20.2 宿主实机回归：`git archive 1.20.2` 独立 dataRoot 起服，`test:host` 35/35（Fast UI 回退）+ 35/35（关闭 Fast UI 玻璃）+ 19/19，`test:e2e --require-host` 58/58 / 0 skipped；新增 `test/host/host-ready.js` 清理首次启动弹窗，`smoke-panel` 按 `body.no-blur` 分支断言，`smoke-deep` 失败退出码 1，e2e 新增 `--require-host`（未连宿主实测退出码 1 / 默认 0）；ST 1.19.0 复跑 35/35 + 19/19 + 58/58 | `npm test` 387/0；`visual:self` 7/7；`verify:release --self-test` 18/18；`verify:all` 11/11（pack v3.3.2）；tokens 113 / 48 |
 | v3.3.1 | 2026-12-30 | PATCH | 四态视觉回归冒烟：新增 `test/visual.spec.js`（6 场景 / 9 项断言：bbox、主题亮度、solid/glass 层叠、非空白、抖动、基线容差、零错误）与入库基线 `test/visual-baseline.json`；`test:visual` / `visual:update` / `visual:self`（7 项反向自检）；4 资产仅版本号变化 | `npm test` 387/0；`visual:self` 7/7；`test:visual` 9/9；`verify:release --self-test` 18/18；`verify:all` 11/11（pack v3.3.1）；tokens 113 / 48 |
 | v3.3.0 | 2026-12-30 | MINOR | AUDIT 残余收敛：新增 `--nvui-switch-off-bg-on-glass`（深 0.42 / 浅 0.62），承诺 AA 的玻璃容器内关闭态开关轨道 / 滑钮对玻璃底 ≥3:1；面板态明确保留；焦点环整数与能力降级源顺序断言；新增 `v330-switch-glass.spec.js` 6 项 | `npm test` 387/0；`verify:release --self-test` 18/18；`verify:all` 11/11（pack v3.3.0）；浏览器 19 套含 `v330-switch-glass` 6/6；tokens 113 / 48 |
 | v3.2.0 | 2026-12-30 | MINOR | 可配置 ARIA / 内置文案：`createPanel({ labels })` / `showToast({ labels })` / `NVUI.config.labels`，18 个键默认中文逐字节不变；新增 `test-labels.js` 6 项与 `v320-labels.spec.js` 6 项 | `npm test` 382/0；`verify:all` 11/11（pack v3.2.0）；浏览器 18 套含 `v320-labels` 6/6 |
@@ -61,7 +62,7 @@
 **四条线路全部结项**：A 让断言可信 → B 让下游少写代码 → C 动破坏性契约 → D 收掉 C 留的过渡开关。
 
 **未立项 / 无版本归属**：G-07 语义层 / 社区标签（四种 LLM key 环境变量实测全空，阻塞）；
-ST 1.20 实机补跑（本机无环境）。二者不阻塞 v3.1.0 发布，已写进 GH-#19 关闭评论与 MIGRATION-v3。
+~~ST 1.20 实机补跑（本机无环境）~~ → 已在 v3.3.2 用 ST 1.20.2 实机补齐（`test:host` 35/35 + 19/19，`test:e2e --require-host` 58/58）。G-07 不阻塞 v3.1.0 发布，已写进 GH-#19 关闭评论与 MIGRATION-v3。
 
 ---
 
@@ -129,7 +130,7 @@ MAJOR。**C1 是核心**：把「kit 写内联 px」与「下游用 CSS 接管�
 
 其余：C2 三套按钮组（`.nvui-btn-row` / `.nvui-actions` / `*-footer`）合一 + 旧类 alias 一版；C3 `tokens.json` schema v2（分组 / 类型 / 描述）+ `scripts/tokens-v1-to-v2.js`；C4 兼容矩阵硬门禁（`checkCompatibility({ min })` + `engines` + README 版本矩阵）。
 
-**出口核对**：迁移器测试（v1 存档 → v2 → 布局等价）✅ V4；alias `warnOnce` 断言 ✅ V3（合并进 `v300-size-vars`，不单开 spec）；`MIGRATION-v3.md` ✅；下游公告模板 ✅ 见 §9；ST 实机双跑 ✅ `test:host` 35/35 + 19/19（宿主 1.19，1.20 待有条件时补）。
+**出口核对**：迁移器测试（v1 存档 → v2 → 布局等价）✅ V4；alias `warnOnce` 断言 ✅ V3（合并进 `v300-size-vars`，不单开 spec）；`MIGRATION-v3.md` ✅；下游公告模板 ✅ 见 §9；ST 实机双跑 ✅ `test:host` 35/35 + 19/19（宿主 1.19；1.20.2 在 v3.3.2 补齐 35/35 + 19/19 与 `test:e2e --require-host` 58/58）。
 
 **额外收获**：C1 顺手修掉一个 v2 就有的缺陷 —— 「最大化 → 还原」后宽度一直挂着 `calc(100vw - 32px)`
 （`applyClamping()` 读不到 px 目标时直接 return，从不清那条 calc）。现在两个维度都读不到 px 且身上还挂着
@@ -187,7 +188,7 @@ npm run pack
 1. **B3 命名** → 定为 `'width-only'`（v2.9.0 已交付）。与 `size` 名词一致，`persist.size: 'width-only'` 读起来就是「只记宽」。
 2. **A2 依赖策略**：`playwright-core` 进 `devDependencies` 会不会影响「零依赖」宣传口径？倾向：运行时仍零依赖，README 明确「开发期可选依赖」。
 3. **C1 变量名** → 定为 `--nvui-panel-w` / `--nvui-panel-h`（v3.0.0 已交付）。与既有 `--nvui-panel-width` 同族，且 `-w` / `-h` 与状态里的 `w` / `h` 对齐；`--nvui-size-*` 太泛，会让人以为管所有尺寸。
-4. **C4 支持下限** → 仍承诺 SillyTavern 1.12.0（v3.0.0 已交付，README §11.5 第一行）。v3.0 的新依赖只有 `style.setProperty` 自定义属性支持，不构成抬高门槛；1.19 / 1.20 实机都已在 `test:host` 覆盖。
+4. **C4 支持下限** → 仍承诺 SillyTavern 1.12.0（v3.0.0 已交付，README §11.5 第一行）。v3.0 的新依赖只有 `style.setProperty` 自定义属性支持，不构成抬高门槛；1.19.0 / 1.20.2 实机都已在 `test:host` 与 `test:e2e --require-host` 覆盖（v3.3.2）。
 
 ## 9. 下游公告模板（v3.0.0 发布用）
 

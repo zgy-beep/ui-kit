@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 
 const browserDeps = require('../../scripts/resolve-browser');
+const { dismissHostDialogs } = require('./host-ready');
 const { chromium } = browserDeps.requirePlaywright();
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -30,6 +31,8 @@ async function boot(browser, viewport) {
     page.on('pageerror', (e) => logs.push('[pageerror] ' + e.message));
     await page.goto(HOST, { waitUntil: 'domcontentloaded' });
     await sleep(9000);
+    await dismissHostDialogs(page);
+    await sleep(300);
     await page.addStyleTag({ path: path.join(ROOT, 'tokens.css') });
     await page.addStyleTag({ path: path.join(ROOT, 'components.css') });
     await page.addScriptTag({ path: path.join(ROOT, 'nvui-api.js') });
@@ -209,4 +212,5 @@ async function boot(browser, viewport) {
     console.log(`\n===== 第二轮: ${res.length - fail.length}/${res.length} =====`);
     fail.forEach((f) => console.log('  FAIL', f.n, f.d));
     await browser.close();
+    if (fail.length) process.exit(1);
 })().catch((e) => { console.error('FATAL', e); process.exit(2); });
