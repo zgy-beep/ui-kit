@@ -123,6 +123,19 @@ function record(id, name, pass, detail, ms) {
 
     await page.evaluate(() => {
         window.__wait = (ms) => new Promise((r) => setTimeout(r, ms));
+        /* data-nvui-fade 由 scroll / ResizeObserver 经 requestAnimationFrame 更新：
+           无头/后台页面的 rAF 可能被节流，固定 sleep 会偶发读到上一帧的值，
+           这里按「达到预期值或超时」轮询，避免把调度延迟误判成回归。 */
+        window.__waitFade = (body, expected, timeout) => new Promise((resolve) => {
+            const t0 = performance.now();
+            (function check() {
+                if (body.getAttribute('data-nvui-fade') === expected || performance.now() - t0 >= timeout) {
+                    resolve(body.getAttribute('data-nvui-fade'));
+                } else {
+                    setTimeout(check, 40);
+                }
+            })();
+        });
         /* 把节点挂到可见容器里再量样式：单独一个游离节点读不到布局 */
         window.__mount = (node) => {
             var host = document.createElement('div');
@@ -252,7 +265,7 @@ function record(id, name, pass, detail, ms) {
         window.__fill(p.body, 80);
         p.open();
         window.__p1 = p;
-        return window.__wait(260).then(() => {
+        return window.__waitFade(p.body, 'bottom', 1500).then(() => {
             return {
                 pass: p.body.getAttribute('data-nvui-fade') === 'bottom'
                     && p.body.scrollHeight > p.body.clientHeight + 20,
@@ -269,7 +282,7 @@ function record(id, name, pass, detail, ms) {
     await run('F2', '滚到底 → data-nvui-fade="top"', () => {
         const p = window.__p1;
         p.body.scrollTop = p.body.scrollHeight;
-        return window.__wait(200).then(() => ({
+        return window.__waitFade(p.body, 'top', 1500).then(() => ({
             pass: p.body.getAttribute('data-nvui-fade') === 'top',
             detail: JSON.stringify({
                 fade: p.body.getAttribute('data-nvui-fade'),
@@ -282,7 +295,7 @@ function record(id, name, pass, detail, ms) {
     await run('F3', '滚到中间 → data-nvui-fade="both"', () => {
         const p = window.__p1;
         p.body.scrollTop = Math.round((p.body.scrollHeight - p.body.clientHeight) / 2);
-        return window.__wait(200).then(() => ({
+        return window.__waitFade(p.body, 'both', 1500).then(() => ({
             pass: p.body.getAttribute('data-nvui-fade') === 'both',
             detail: JSON.stringify({
                 fade: p.body.getAttribute('data-nvui-fade'),
