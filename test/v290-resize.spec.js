@@ -15,7 +15,8 @@
  *   K8  指针拖拽改宽高，且同步 aria-valuenow
  *   K9  销毁后手柄随面板移除（不留 DOM、不留监听）
  *   K10 prefers-reduced-motion 下尺寸无过渡（transition-duration 为 0s）
- *   K11 全程 0 pageerror / 0 console error
+ *   K11 最大化状态下方向键先解除最大化再生效（v3.1.3，不被 calc 弹回）
+ *   K12 全程 0 pageerror / 0 console error
  *
  * 运行：node test/v290-resize.spec.js
  */
@@ -386,8 +387,34 @@ function record(id, name, pass, detail, ms) {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
 
     // ------------------------------------------------------------------ K11
+    await run('K11', '最大化时方向键先解除最大化再生效（不再被 calc 弹回），aria 同步', () => {
+        const p = window.__open({ id: 'k11', title: 'K11', resizable: true, persist: false });
+        return window.__wait(120).then(() => {
+            const grip = p.panel.querySelector('.nvui-resize');
+            p.setMaximized(true);
+            const maxW = window.__w(p);
+            grip.focus();
+            grip.dispatchEvent(new KeyboardEvent('keydown', {
+                key: 'ArrowLeft', bubbles: true, cancelable: true,
+            }));
+            const w1 = window.__w(p);
+            const stillMax = p.panel.classList.contains('is-maximized');
+            const now = grip.getAttribute('aria-valuenow');
+            const varW = p.panel.style.getPropertyValue('--nvui-panel-w');
+            p.destroy();
+            return {
+                pass: stillMax === false && w1 === maxW - 8
+                    && now === String(w1) && varW === (maxW - 8) + 'px',
+                detail: JSON.stringify({
+                    maxW: maxW, w1: w1, stillMax: stillMax, ariaNow: now, varW: varW,
+                }),
+            };
+        });
+    });
+
+    // ------------------------------------------------------------------ K12
     await new Promise((r) => setTimeout(r, 200));
-    record('K11', '全程 0 pageerror / 0 console error',
+    record('K12', '全程 0 pageerror / 0 console error',
         pageErrors.length === 0 && consoleErrors.length === 0,
         JSON.stringify({ pageErrors, consoleErrors }), 0);
 

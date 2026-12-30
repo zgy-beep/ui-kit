@@ -2239,17 +2239,36 @@ dialog.nvui-tl.nvui-theme-light select.nvui-input,
     }
 }
 
-/* 浅色主题的面板态：玻璃更接近白色霜面，避免透明面板在亮背景上失去可读性 */
-.nvui-theme-light .nvui-overlay.is-panel {
+/* 浅色主题的面板态：玻璃更接近白色霜面，避免透明面板在亮背景上失去可读性。
+   v3.1.3 层叠修正：裸 `.nvui-theme-light .nvui-panel` 权重 0,2,0 会被后面
+   `dialog.nvui-tl .nvui-panel`（0,2,1）压过，且 dialog 自身带 .nvui-theme-light
+   （§ 原生 select 段已声明「浅色主题类可放在祖先或载体自身上」）时匹配不到后代规则。
+   这里补齐「祖先 + 载体自身」两种写法，权重与载体规则相同或更高。 */
+.nvui-theme-light .nvui-overlay.is-panel,
+.nvui-theme-light dialog.nvui-tl .nvui-overlay.is-panel,
+dialog.nvui-tl.nvui-theme-light .nvui-overlay.is-panel {
     background: color-mix(in srgb, var(--nvui-bg) 22%, transparent);
 }
 
-.nvui-theme-light .nvui-panel {
+.nvui-theme-light .nvui-panel,
+.nvui-theme-light dialog.nvui-tl .nvui-panel,
+dialog.nvui-tl.nvui-theme-light .nvui-panel {
     background:
         linear-gradient(160deg, var(--nvui-block-bg), transparent 42%),
         color-mix(in srgb, var(--nvui-bg) 62%, transparent);
     -webkit-backdrop-filter: blur(calc(var(--nvui-glass-blur) * 2.4)) saturate(190%) brightness(1.05);
     backdrop-filter: blur(calc(var(--nvui-glass-blur) * 2.4)) saturate(190%) brightness(1.05);
+}
+
+/* v3.1.3：force 玻璃的浅色配方变量。force 只负责压过宿主 Fast UI 的 no-blur，
+   不应连带覆盖浅色主题的玻璃底/模糊（此前面板会落回深色 30% + brightness 1.12）。
+   定义在 .nvui-theme-light 上，祖先（body/scope）与载体自身两种写法都能继承到。 */
+.nvui-theme-light {
+    --nvui-force-overlay-bg: color-mix(in srgb, var(--nvui-bg) 22%, transparent);
+    --nvui-force-panel-bg:
+        linear-gradient(160deg, var(--nvui-block-bg), transparent 42%),
+        color-mix(in srgb, var(--nvui-bg) 62%, transparent);
+    --nvui-force-panel-filter: blur(calc(var(--nvui-glass-blur) * 2.4)) saturate(190%) brightness(1.05);
 }
 
 /* v2.7.2 载体作用域玻璃覆盖：真实 ST 中多个扩展可能各自内嵌不同版本的 kit CSS，
@@ -2280,19 +2299,21 @@ dialog.nvui-tl .nvui-panel {
 /* v2.8.0 面板级 force：显式 opt-in 才覆盖宿主 Fast UI 的
  * `body.no-blur * { backdrop-filter: unset !important }`。
  * 4 条 !important（panel/overlay 各 background + backdrop-filter），不使用 -webkit- 前缀；
- * JS 在 preferences-reduced-transparency / forced-colors / 不支持浏览器时不会写这个属性。 */
+ * JS 在 preferences-reduced-transparency / forced-colors / 不支持浏览器时不会写这个属性。
+ * v3.1.3：背景/模糊改从变量取（浅色见 .nvui-theme-light 块，移动端见 @media 600px），
+ * 变量未定义时回落原桌面深色配方 —— force 不再压掉浅色主题与移动端降档。 */
 dialog.nvui-tl[data-nvui-glass="force"] .nvui-overlay.is-panel {
-    background: color-mix(in srgb, var(--nvui-bg) 20%, transparent) !important;
+    background: var(--nvui-force-overlay-bg, color-mix(in srgb, var(--nvui-bg) 20%, transparent)) !important;
     -webkit-backdrop-filter: blur(calc(var(--nvui-glass-blur-sm) * 2)) saturate(160%);
     backdrop-filter: blur(calc(var(--nvui-glass-blur-sm) * 2)) saturate(160%) !important;
 }
 
 dialog.nvui-tl[data-nvui-glass="force"] .nvui-panel {
-    background:
+    background: var(--nvui-force-panel-bg,
         linear-gradient(160deg, var(--nvui-block-bg), transparent 42%),
-        color-mix(in srgb, var(--nvui-bg) 30%, transparent) !important;
-    -webkit-backdrop-filter: blur(calc(var(--nvui-glass-blur) * 2.4)) saturate(190%) brightness(1.12);
-    backdrop-filter: blur(calc(var(--nvui-glass-blur) * 2.4)) saturate(190%) brightness(1.12) !important;
+        color-mix(in srgb, var(--nvui-bg) 30%, transparent)) !important;
+    -webkit-backdrop-filter: var(--nvui-force-panel-filter, blur(calc(var(--nvui-glass-blur) * 2.4)) saturate(190%) brightness(1.12));
+    backdrop-filter: var(--nvui-force-panel-filter, blur(calc(var(--nvui-glass-blur) * 2.4)) saturate(190%) brightness(1.12)) !important;
 }
 
 .nvui-panel-header {
@@ -2572,6 +2593,20 @@ dialog.nvui-tl[data-nvui-glass="force"] .nvui-panel {
     dialog.nvui-tl .nvui-panel {
         -webkit-backdrop-filter: blur(calc(var(--nvui-glass-blur-sm) * 1.6)) saturate(180%) brightness(1.08);
         backdrop-filter: blur(calc(var(--nvui-glass-blur-sm) * 1.6)) saturate(180%) brightness(1.08);
+    }
+
+    /* v3.1.3：浅色主题的面板态规则权重 0,3,1 高于上面的 0,2,1 / 0,1,0，
+       必须同样在这里后置覆盖，否则浅色模式手机端仍跑桌面级 2.4 倍模糊。 */
+    .nvui-theme-light .nvui-panel,
+    .nvui-theme-light dialog.nvui-tl .nvui-panel,
+    dialog.nvui-tl.nvui-theme-light .nvui-panel {
+        -webkit-backdrop-filter: blur(calc(var(--nvui-glass-blur-sm) * 1.6)) saturate(180%) brightness(1.08);
+        backdrop-filter: blur(calc(var(--nvui-glass-blur-sm) * 1.6)) saturate(180%) brightness(1.08);
+    }
+
+    /* force 玻璃在手机端同样降档：改的是变量值，不新增 !important 预算。 */
+    dialog.nvui-tl[data-nvui-glass="force"] {
+        --nvui-force-panel-filter: blur(calc(var(--nvui-glass-blur-sm) * 1.6)) saturate(180%) brightness(1.08);
     }
 
     .nvui-sheet-handle {

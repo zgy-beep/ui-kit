@@ -26,7 +26,7 @@ const ROOT = path.resolve(__dirname, '..');
 const CSS_PATH = path.join(ROOT, 'tokens.css');
 const JSON_PATH = path.join(ROOT, 'tokens.json');
 
-const TOKEN_RE = /^\s*(--nvui-[\w-]+)\s*:\s*([^;]+);\s*(?:\/\*\s*(.*?)\s*\*\/\s*)?$/;
+const TOKEN_RE = /^\s*(--nvui-[\w-]+)\s*:\s*([^;]+);\s*(?:\/\*\s*(.*))?$/;
 const GROUP_RE = /\/\*\s*=+\s*(.+?)\s*=+\s*\*\//;
 
 function inferType(rawValue) {
@@ -35,10 +35,15 @@ function inferType(rawValue) {
     if (/^#/.test(v) || /^(rgb|rgba|hsl|hsla|oklch|lab|lch|color|color-mix)\(/.test(v) || v === 'transparent') return 'color';
     if (/^-?\d*\.?\d+(ms|s)$/.test(v)) return 'duration';
     if (/^(cubic-bezier|steps|linear)\(/.test(v) || v === 'linear' || v === 'ease' || v === 'ease-in-out') return 'easing';
-    if (/^-?\d*\.?\d+(px|rem|em|ex|ch|vh|vw|dvh|dvw|vmin|vmax|pt|%)$/.test(v)) return 'length';
+    /* 百分比（如 --nvui-glass-saturate: 150%）不是长度：词表里最接近的是 number */
+    if (/^-?\d*\.?\d+%$/.test(v)) return 'number';
+    if (/^-?\d*\.?\d+(px|rem|em|ex|ch|vh|vw|dvh|dvw|vmin|vmax|pt)$/.test(v)) return 'length';
     if (/^-?\d*\.?\d+$/.test(v)) return 'number';
-    if ((/^["']/.test(v) || v.indexOf(',') !== -1) && /serif|sans|mono|system-ui|ui-|inherit/i.test(v)) return 'font';
-    if (/^(inset|0\s)/.test(v) || /px\s+-?\d/.test(v)) return 'shadow';
+    /* 阴影必须先于字体判断：多值 px 序列（0 16px 48px …）里含 var(--nvui-…) 时，
+       旧的宽泛字体正则（/ui-/）会把 `--nvui-` 当成 UI 字体误判成 font。 */
+    if (/^(?:inset\s+)?0\s/.test(v) || /\binset\b/.test(v) || /px\s+-?\d/.test(v)) return 'shadow';
+    if ((/^["']/.test(v) || v.indexOf(',') !== -1)
+        && /(?:^|[\s,'"])(serif|sans-serif|monospace|system-ui|ui-monospace|ui-sans-serif|ui-serif|inherit)(?=$|[\s,'"])/i.test(v)) return 'font';
     if (!/\d/.test(v)) return 'keyword';
     return 'other';
 }
@@ -55,6 +60,8 @@ function parseCss() {
     let inPlainComment = false;
     let groupProse = '';
     const groupDescriptions = {};
+    /* 行尾 `/*` 未在本行闭合的 token：后续续行仍属于它的描述 */
+    let trailing = null;
 
     for (const line of lines) {
         const trimmed = line.trim();
@@ -89,6 +96,16 @@ function parseCss() {
                 current = null;
                 continue;
             }
+        }
+
+        if (trailing) {
+            /* token 行尾多行注释的续行（如 --nvui-text-3 的「注：…」两行） */
+            let body = trimmed.replace(/\*\/\s*$/, '').trim();
+            if (body) {
+                trailing.description = (trailing.description ? trailing.description + ' ' : '') + body;
+            }
+            if (trimmed.indexOf('*/') !== -1) trailing = null;
+            continue;
         }
 
         const gm = trimmed.match(GROUP_RE);
@@ -143,12 +160,21 @@ function parseCss() {
         }
         const m = trimmed.match(TOKEN_RE);
         if (m) {
-            blocks[current].push({
+            const rawComment = m[3];
+            const closed = rawComment !== undefined && rawComment.indexOf('*/') !== -1;
+            const inlineDesc = (rawComment === undefined)
+                ? ''
+                : (closed ? rawComment.slice(0, rawComment.indexOf('*/')) : rawComment);
+            const entry = {
                 key: m[1],
                 value: m[2].trim(),
                 group: group,
-                description: (m[3] || pendingComment || '').replace(/\s+/g, ' ').trim(),
-            });
+                description: (inlineDesc || (rawComment === undefined ? pendingComment : '') || '')
+                    .replace(/\s+/g, ' ').trim(),
+            };
+            blocks[current].push(entry);
+            /* 行尾注释本行没闭合 → 后续续行继续拼到这条 token 的描述上 */
+            if (rawComment !== undefined && !closed) trailing = entry;
             /* 刻意不清 pendingComment：CSS 里一条注释常常统管紧邻的连续几个 token
                （「输入控件底 / 行内代码底 / 遮罩底 / 开关关闭态轨道」就是四行一个注释）。
                空行或分组头会把它清掉，所以不会跨段传染。 */

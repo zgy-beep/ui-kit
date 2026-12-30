@@ -1014,9 +1014,21 @@
             }
         }
         if (opts.placeholder) input.placeholder = opts.placeholder;
-        if (opts.min !== undefined && typeof opts.min !== 'symbol' && isFinite(Number(opts.min))) input.min = opts.min;
-        if (opts.max !== undefined && typeof opts.max !== 'symbol' && isFinite(Number(opts.max))) input.max = opts.max;
-        if (opts.step !== undefined && typeof opts.step !== 'symbol' && isFinite(Number(opts.step))) input.step = opts.step;
+        /* min / max / step 以字符串落到属性：date / time 的约束是 '2024-01-01' / '08:00'，
+           number 的 step 允许 'any' —— 只接受「有限数字」会把这些全部静默丢掉（v3.1.3 修复）。
+           NaN / Infinity / 空串 / Symbol 仍丢弃；属性名保持字面量（静态守卫要求）。 */
+        var constraintText = function (raw) {
+            if (raw === undefined || raw === null || typeof raw === 'symbol' || typeof raw === 'boolean') return null;
+            if (typeof raw === 'number') return isFinite(raw) ? String(raw) : null;
+            var text = String(raw).trim();
+            return text || null;
+        };
+        var minText = constraintText(opts.min);
+        if (minText !== null) input.setAttribute('min', minText);
+        var maxText = constraintText(opts.max);
+        if (maxText !== null) input.setAttribute('max', maxText);
+        var stepText = constraintText(opts.step);
+        if (stepText !== null) input.setAttribute('step', stepText);
         if (opts.disabled) input.disabled = true;
         var text = el('span', null, { text: opts.label || '' });
         row.appendChild(input);
@@ -2170,6 +2182,10 @@
         var resizeObserver = null;
         /* setLayoutState() 导入的状态：下一次 flush 按它原样写，不用 DOM 反解覆盖 */
         var pendingState = null;
+        /* 目标尺寸（未钳制的「用户想让面板多大」）。视口缩小只允许把钳制值写到显示变量，
+           不能改写这里 —— 否则缩窗后 ResizeObserver 会把钳制值当新尺寸落盘，恢复窗口也回不去。 */
+        var desiredW = null;
+        var desiredH = null;
 
         /* 尺寸持久化的「维度门禁」（v2.9.0 / B3）：width-only 时高度一律不读不写 */
         function sizeMode() {
@@ -2183,7 +2199,13 @@
 
         function schedulePersistSave(automatic) {
             if (!persistConfig || isRestoring || ctx.isDisposed() || !anyPersistEnabled()) return;
-            if (!automatic) transientBaseline = null;
+            if (!automatic) {
+                transientBaseline = null;
+                /* 显式交互（切页 / 折叠 / setSize / 拖拽）意味着用户已接管布局：
+                   尚未生效的静默导入预览就此作废，否则 flush 会被 viewPending 挡死、交互不落盘。
+                   setLayoutState() 自己会先写 pendingState，不在此列（预览态仍需保留到下次 open）。 */
+                if (!pendingState && viewPending) viewPending = null;
+            }
             readGeneration += 1;
             isInitialized = true;
             if (persistTimer) clearTimeout(persistTimer);
@@ -2212,8 +2234,9 @@
                     currentH = loadedState.size.h;
                     isMax = loadedState.size.mode === 'maximized';
                 } else {
-                    /* v3.0.0：目标尺寸先读 CSS 变量，其次才是兼容 v2.x 的内联 px */
-                    var vw = readPanelSize(panel, 'width');
+                    /* v3.0.0：目标尺寸先读 CSS 变量，其次才是兼容 v2.x 的内联 px；
+                       优先用「目标尺寸」：视口钳制会把显示值写进变量，不能拿被钳过的值当存档。 */
+                    var vw = desiredW !== null ? desiredW : readPanelSize(panel, 'width');
                     if (vw !== null) {
                         currentW = vw;
                     } else if (panel.offsetWidth > 0) {
@@ -2222,7 +2245,7 @@
                         currentW = loadedState.size.w;
                     }
 
-                    var vh = readPanelSize(panel, 'height');
+                    var vh = desiredH !== null ? desiredH : readPanelSize(panel, 'height');
                     if (vh !== null) {
                         currentH = vh;
                     } else if (!useCssHeight && panel.offsetHeight > 0 && !isMobile) {
@@ -2346,6 +2369,9 @@
                     var maximized = !widthOnly && saved.size.mode === 'maximized';
                     panel.classList.toggle('is-maximized', maximized);
                     useCssHeight = saved.size.h === null && !maximized;
+                    /* 目标尺寸取存档原值（未钳制）；写进 CSS 变量的是钳制后的显示值。 */
+                    desiredW = (typeof saved.size.w === 'number' && !isNaN(saved.size.w)) ? saved.size.w : null;
+                    desiredH = (widthOnly || typeof saved.size.h !== 'number' || isNaN(saved.size.h)) ? null : saved.size.h;
                     var clamped = clampPanelLayout({ width: saved.size.w, height: saved.size.h }, saved.position, opts);
                     if (clamped.isMobile) {
                         clearPanelSize(panel);
@@ -2358,6 +2384,8 @@
                 } else if (resetMissing && persistConfig.size) {
                     panel.classList.remove('is-maximized');
                     useCssHeight = true;
+                    desiredW = null;
+                    desiredH = null;
                     clearPanelSize(panel);
                 }
 
@@ -2426,18 +2454,28 @@
             var useSavedW = mode !== 'off';
             var useSavedH = mode === 'full' && !useCssHeight;
 
-            var targetW = readPanelSize(panel, 'width');
+            /* 目标尺寸优先用未被钳制的 desiredW/desiredH：缩窗时写进变量的是钳制后的显示值，
+               若反过来从变量读目标，小窗口会把存档永久改小（v3.1.3 修复）。 */
+            var targetW = desiredW;
             if (targetW === null) {
-                if (useSavedW && loadedState && loadedState.size && typeof loadedState.size.w === 'number') {
-                    targetW = loadedState.size.w;
-                } else if (typeof opts.width === 'number' && !isNaN(opts.width)) {
-                    targetW = opts.width;
+                targetW = readPanelSize(panel, 'width');
+                if (targetW === null) {
+                    if (useSavedW && loadedState && loadedState.size && typeof loadedState.size.w === 'number') {
+                        targetW = loadedState.size.w;
+                    } else if (typeof opts.width === 'number' && !isNaN(opts.width)) {
+                        targetW = opts.width;
+                    }
                 }
+                if (targetW !== null) desiredW = targetW;
             }
 
-            var targetH = readPanelSize(panel, 'height');
-            if (targetH === null && useSavedH && loadedState && loadedState.size && typeof loadedState.size.h === 'number') {
-                targetH = loadedState.size.h;
+            var targetH = desiredH;
+            if (targetH === null) {
+                targetH = readPanelSize(panel, 'height');
+                if (targetH === null && useSavedH && loadedState && loadedState.size && typeof loadedState.size.h === 'number') {
+                    targetH = loadedState.size.h;
+                }
+                if (targetH !== null) desiredH = targetH;
             }
 
             if (targetW !== null || targetH !== null) {
@@ -2454,6 +2492,11 @@
         }
 
         function setPanelSize(w, h) {
+            /* 显式 setSize / 拖拽手柄 = 用户接管尺寸：未生效的静默导入预览不再保留
+               （尺寸不参与持久化时仅影响显示，不丢弃预览）。 */
+            if (persistConfig && persistConfig.size) viewPending = null;
+            desiredW = (typeof w === 'number' && isFinite(w)) ? w : null;
+            desiredH = (typeof h === 'number' && isFinite(h)) ? h : null;
             useCssHeight = h === null;
             writePanelSize(panel, w, h);
             applyClamping();
@@ -2576,6 +2619,8 @@
             loadedState = null;
             lastSavedState = null;
             clearPanelSize(panel);
+            desiredW = null;
+            desiredH = null;
             useCssHeight = false;
             panel.classList.remove('is-maximized');
             isRestoring = true;
@@ -3284,15 +3329,21 @@
             var w = panel.offsetWidth;
             var h = panel.offsetHeight;
             var handled = true;
-            if (event.key === 'ArrowLeft') write(w - step, h);
-            else if (event.key === 'ArrowRight') write(w + step, h);
-            else if (event.key === 'ArrowUp') write(w, h - step);
-            else if (event.key === 'ArrowDown') write(w, h + step);
-            else if (event.key === 'Home') {
+            if (event.key === 'ArrowLeft' || event.key === 'ArrowRight'
+                || event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+                /* 最大化时方向键先解除最大化：否则 applyClamping() 见到 is-maximized
+                   会把尺寸重写成 calc(100vw - 32px)，按键看起来完全没反应。 */
+                if (panel.classList.contains('is-maximized')) panel.classList.remove('is-maximized');
+                if (event.key === 'ArrowLeft') write(w - step, h);
+                else if (event.key === 'ArrowRight') write(w + step, h);
+                else if (event.key === 'ArrowUp') write(w, h - step);
+                else write(w, h + step);
+            } else if (event.key === 'Home') {
                 panel.classList.remove('is-maximized');
                 write(defaultWidth(), null);
+            } else {
+                handled = false;
             }
-            else handled = false;
             if (!handled) return;
             /* 阻止滚动 / 宿主快捷键，并让 Esc 之外的方向键留在手柄上 */
             event.preventDefault();

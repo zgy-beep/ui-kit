@@ -506,6 +506,9 @@ const RUNTIME_VARS = new Set([
     /* v3.0.0 / C1：面板尺寸载体。JS 写、CSS 读，值为 px 或 calc()；
        它不是「有默认取值的设计令牌」（空表示交给 kit 默认值），因此不进 tokens.css。 */
     '--nvui-panel-w', '--nvui-panel-h',
+    /* v3.1.3：玻璃层级变量（components.css 本地定义：浅色 / 移动端覆盖 force 玻璃），
+       与设计令牌无关，不进 tokens.css / tokens.json。 */
+    '--nvui-force-overlay-bg', '--nvui-force-panel-bg', '--nvui-force-panel-filter',
 ]);
 const undefinedVars = [...usedVars].filter((t) => !allTokens.has(t) && !RUNTIME_VARS.has(t));
 check('components.css 引用的 token 全部有定义（JS 运行时几何变量除外）', undefinedVars.length === 0,
@@ -1002,6 +1005,19 @@ const narrowRules = contextRules(/max-width:\s*600px/);
 check('窄屏（<=600px）：弹窗玻璃改用 --nvui-glass-blur-sm',
     narrowRules.some((r) => /\.nvui-(?:modal|overlay)/.test(r.selector)
         && /var\(--nvui-glass-blur-sm\)/.test(r.body)));
+/* v3.1.3 层叠契约：force 只压过宿主 no-blur，不覆盖浅色主题与移动端降档；
+   .nvui-theme-light 挂在 dialog 自身时也必须命中浅色面板配方。 */
+check('v3.1.3 层叠：dialog 自身浅色生效、浅色不压移动端降档、force 走主题变量',
+    /dialog\.nvui-tl\.nvui-theme-light \.nvui-panel/.test(componentsClean)
+    && /dialog\.nvui-tl\.nvui-theme-light \.nvui-overlay\.is-panel/.test(componentsClean)
+    && /var\(--nvui-force-panel-bg/.test(componentsClean)
+    && /var\(--nvui-force-overlay-bg/.test(componentsClean)
+    && (() => {
+        const i = componentsClean.indexOf('@media (max-width: 600px)');
+        const mobile = i >= 0 ? componentsClean.slice(i) : '';
+        return /\.nvui-theme-light dialog\.nvui-tl \.nvui-panel/.test(mobile)
+            && /dialog\.nvui-tl\[data-nvui-glass="force"\]\s*\{[^}]*--nvui-force-panel-filter:/.test(mobile);
+    })());
 
 // ---- 4.4 动效降级与 focus ring 统一 ----
 const rmRules = contextRules(/prefers-reduced-motion:\s*reduce/);
@@ -2050,10 +2066,13 @@ check('nvui-api: inputRow 保留 path 伪类型（DOM 仍是 text，样式走 is
 check('nvui-api: number 类型的 onChange 回传数字而非字符串',
     /type === 'number'/.test(apiSrc)
     && /opts\.onChange\(isFinite\(n\) \? n : 0\)/.test(apiSrc));
-check('nvui-api: inputRow 的 min/max/step 只接受有限数值',
-    /isFinite\(Number\(opts\.min\)\)/.test(apiSrc)
-    && /isFinite\(Number\(opts\.max\)\)/.test(apiSrc)
-    && /isFinite\(Number\(opts\.step\)\)/.test(apiSrc));
+check('nvui-api: inputRow 的 min/max/step 走 constraintText（字符串约束与 step="any" 不被丢弃）',
+    /var constraintText = function \(raw\)/.test(apiSrc)
+    && /input\.setAttribute\('min', minText\)/.test(apiSrc)
+    && /input\.setAttribute\('max', maxText\)/.test(apiSrc)
+    && /input\.setAttribute\('step', stepText\)/.test(apiSrc)
+    && !/isFinite\(Number\(opts\.min\)\)/.test(apiSrc)
+    && !/isFinite\(Number\(opts\.step\)\)/.test(apiSrc));
 
 /* --- 9.1h 吐司承载层（NEW-24）：关闭后必须能重新打开 --- */
 check('nvui-api: ensureToastLayer 命中已有层时会重新 show()（否则第二条起吐司全不可见）',

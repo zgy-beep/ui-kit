@@ -14,7 +14,8 @@
  *   L7  persist.size:false 的面板：导入的 size 被强制 null（#16 语义不被绕过）
  *   L8  未启用持久化：get 仍给只读快照，set 返回 null 并告警
  *   L9  连续多次 set 合并成一次落盘（去抖语义）
- *   L10 全程 0 pageerror / 0 console error
+ *   L10 silent 导入后用户调整尺寸：交互覆盖预览并落盘，重开不回退到预览值（v3.1.3）
+ *   L11 全程 0 pageerror / 0 console error
  *
  * 运行：node test/v290-layout-state.spec.js
  */
@@ -332,8 +333,55 @@ function record(id, name, pass, detail, ms) {
     });
 
     // ----------------------------------------------------------------- L10
+    await run('L10', 'silent 导入后用户 setSize：交互覆盖预览并落盘，重开生效的是交互值', () => {
+        const store = window.__mkStore();
+        const p = window.__open({ id: 'b1-l10', title: 'L10', tabs: window.__TABS, persist: { storage: store } });
+        return window.__wait(120).then(() => {
+            p.setLayoutState({
+                tab: 'two',
+                size: { width: 700, height: 480, mode: 'normal' },
+                accordion: null,
+            }, { silent: true });
+            const callsAfterSilent = store.calls.set;
+            p.setSize(640, 500);
+            const deadline = Date.now() + 1500;
+            return new Promise((resolve) => {
+                const poll = () => {
+                    const saved = store.data['nvui_state_b1-l10'];
+                    if ((saved && saved.size && saved.size.w === 640) || Date.now() >= deadline) {
+                        p.destroy();
+                        const p2 = window.__open({
+                            id: 'b1-l10', title: 'L10', tabs: window.__TABS, persist: { storage: store },
+                        });
+                        window.__wait(120).then(() => {
+                            const w = p2.panel.style.getPropertyValue('--nvui-panel-w');
+                            const tab = p2.activeTab;
+                            p2.destroy();
+                            resolve({
+                                pass: callsAfterSilent === 0
+                                    && !!saved && !!saved.size && saved.size.w === 640
+                                    && saved.tab === 'one'
+                                    && w === '640px' && tab === 'one',
+                                detail: JSON.stringify({
+                                    callsAfterSilent: callsAfterSilent,
+                                    saved: saved ? saved.size : null,
+                                    savedTab: saved ? saved.tab : null,
+                                    reopenedW: w, reopenedTab: tab,
+                                }),
+                            });
+                        });
+                    } else {
+                        setTimeout(poll, 25);
+                    }
+                };
+                poll();
+            });
+        });
+    });
+
+    // ----------------------------------------------------------------- L11
     await new Promise((r) => setTimeout(r, 200));
-    record('L10', '全程 0 pageerror / 0 console error',
+    record('L11', '全程 0 pageerror / 0 console error',
         pageErrors.length === 0 && consoleErrors.length === 0,
         JSON.stringify({ pageErrors, consoleErrors }), 0);
 

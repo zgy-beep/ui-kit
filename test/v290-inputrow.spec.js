@@ -15,7 +15,8 @@
  *   I5  hint + error 同时给：两个 id 都在 aria-describedby 里且互不相同
  *   I6  多行并存：每条消息 id 唯一（不同输入行不会撞 id）
  *   I7  未知类型仍回退 text（既有契约不变），'textarea' 不再回退
- *   I8  全程 0 pageerror / 0 console error
+ *   I8  min/max/step：date/time 字符串约束与 number 的 step="any" 不被丢弃（v3.1.3）
+ *   I9  全程 0 pageerror / 0 console error
  *
  * 运行：node test/v290-inputrow.spec.js
  */
@@ -293,8 +294,40 @@ function record(id, name, pass, detail, ms) {
     });
 
     // ------------------------------------------------------------------ I8
+    await run('I8', 'min/max/step：date/time 字符串约束与 step="any" 生效，NaN / 空串仍丢弃', () => {
+        window.__clear();
+        const date = window.__mount(NVUI.inputRow({
+            label: '开始日期', type: 'date', min: '2024-01-01', max: '2024-12-31',
+        }));
+        const time = window.__mount(NVUI.inputRow({
+            label: '时间段', type: 'time', min: '08:00', max: '18:30',
+        }));
+        const num = window.__mount(NVUI.inputRow({
+            label: '比例', type: 'number', min: 0, max: 100, step: 'any',
+        }));
+        const bad = window.__mount(NVUI.inputRow({
+            label: '坏值', type: 'number', min: NaN, max: '', step: '  ',
+        }));
+        const a = date.input, b = time.input, c = num.input, d = bad.input;
+        return {
+            pass: a.getAttribute('min') === '2024-01-01' && a.getAttribute('max') === '2024-12-31'
+                && b.getAttribute('min') === '08:00' && b.getAttribute('max') === '18:30'
+                && c.getAttribute('min') === '0' && c.getAttribute('max') === '100'
+                && c.getAttribute('step') === 'any'
+                && d.getAttribute('min') === null && d.getAttribute('max') === null
+                && d.getAttribute('step') === null,
+            detail: JSON.stringify({
+                date: [a.getAttribute('min'), a.getAttribute('max')],
+                time: [b.getAttribute('min'), b.getAttribute('max')],
+                num: [c.getAttribute('min'), c.getAttribute('max'), c.getAttribute('step')],
+                bad: [d.getAttribute('min'), d.getAttribute('max'), d.getAttribute('step')],
+            }),
+        };
+    });
+
+    // ------------------------------------------------------------------ I9
     await new Promise((r) => setTimeout(r, 200));
-    record('I8', '全程 0 pageerror / 0 console error',
+    record('I9', '全程 0 pageerror / 0 console error',
         pageErrors.length === 0 && consoleErrors.length === 0,
         JSON.stringify({ pageErrors, consoleErrors }), 0);
 
