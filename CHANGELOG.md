@@ -6,6 +6,17 @@
 - 新增组件 / 新增 token（不破坏既有 DOM 与取值）：小版本（2.x.0）
 - 重命名类 / token、删除 token、修改 DOM 契约：大版本（x.0.0）
 
+## v3.3.1（2026-12-30）· 四态视觉回归冒烟（PATCH）
+
+测试与工程脚本 PATCH：新增零第三方依赖的四态视觉回归冒烟与入库基线；4 个运行资产仅版本号变化，运行语义零变化；token 数量（113 / 48）、组件类、`!important`（18）、顶层导出（29）、DOM 结构、持久化格式、视觉与兼容矩阵均不变。
+
+- **四态视觉回归冒烟 `test/visual.spec.js`**：6 场景（`desktop-dark` / `desktop-light` / `desktop-solid` / `desktop-glass` / `mobile-dark` / `mobile-light`），固定确定性宿主背景 + `reducedMotion:'reduce'` + 固定 `deviceScaleFactor: 1`；截图在浏览器内解码取「面板内部空白区 / 遮罩外左上角」两块平均 RGB。9 项断言：V1 面板可见且无横向溢出；V2 桌面 4 态 bbox 一致 720×88vh 且居中；V3 移动抽屉贴底、100% 宽、tabs 隐藏 / bottomNav 显示；V4 浅色面板与遮罩采样明显亮于深色；V5 solid 采样 ≈ `--nvui-bg` 且 blur 为 none、dark 含 blur、glass 在宿主 no-blur（Fast UI 模拟）下仍为 blur 且 `data-nvui-glass` 正确；V6 截图非空白（抽样颜色数足够）；V7 重复截图每通道抖动 ≤ 2；V8 与基线采样 / bbox 差在容差内（采样 8、glass 12、bbox 1.2px）；V9 零 pageerror / console error。
+- **入库基线 `test/visual-baseline.json`**（schema 1）：只存采样均色与面板 bbox，不存整图；截图归档到 `st-lab-out/visual/`（已 gitignore，供人工目检）；`VISUAL_OUT` 可覆盖输出目录。
+- **命令与自检**：`npm run test:visual`（对比基线，缺基线则失败并提示 `--update`）、`npm run visual:update`（重写基线并归档截图）、`npm run visual:self`（纯 Node 7 项反向自检：基线一致 0 问题、面板色 +20 / 遮罩色 -15 / 宽 +6px / 顶偏移 +4px / glass 容差边界 / 缺场景与无基线必红）。独立运行，不塞进 `test:browser` 以免默认门禁时长膨胀。
+- **文档**：`TEST_INFRA.md` 新增 §2.4「四态视觉回归冒烟」；`test/README.md` 第 1 节登记三条命令与基线维护；README §2 / §10.10 / §11.4 与 `AI-GUIDE.md` 同步。
+
+验证：`npm test` 387/0；`npm run visual:self` 7/7；`npm run test:visual` 9/9；`verify:release --self-test` 18/18；`npm run verify:all` 11/11（pack v3.3.1、`test:browser` 19 套、`test:perf` 7/7）。
+
 ## v3.3.0（2026-12-30）· AUDIT 无障碍残余收敛（MINOR）
 
 向后兼容的 MINOR：新增 1 个公开令牌 `--nvui-switch-off-bg-on-glass`（token 数量 112 → 113，浅色覆盖 47 → 48）；组件类、`!important`（18）、顶层导出（29）、DOM 结构、持久化格式与既有默认外观均不变。

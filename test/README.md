@@ -15,6 +15,7 @@
 | `npm run test:labels` | `test-labels.js` | 可配置 ARIA / 内置文案守护（Node 单测：默认中文逐字锁定、无硬编码残留、优先级规则、文档同步；随 `npm test` 一起执行） |
 | `npm run test:perf` | `perf.spec.js` | 性能基线 + 体积预算（7 项：gzip 预算 / 生命周期 / 玻璃同步 / 宿主模态变更流 / 多面板 / 零错误）；`verify:all` 浏览器段第 11 步 |
 | `npm run test:switchglass` | `v330-switch-glass.spec.js` | 玻璃容器内关闭态开关（v3.3.0，6 项浏览器断言：深色弹窗 / 面板与页面基础值 / popover 四容器 / 浅色 / `.nvui-solid` 回退 / 零错误） |
+| `npm run visual:self` | `visual.spec.js --self-test` | 视觉基线比对纯函数反向自检（7 项：一致 0 问题 / 面板色 +20 与遮罩色 -15 必红 / 宽 +6px 与顶偏移 +4px 必红 / glass 容差边界 / 缺场景与无基线必红；纯 Node，不启动 Chrome） |
 
 ## 2. 浏览器 spec（需 Chrome + `playwright-core`，无需 ST 宿主）
 
@@ -25,6 +26,7 @@
 | :--- | :--- |
 | `npm run test:browser` | `test-issues-9-10-forms.js` → `test-issue-11-accordion.js` → `issue-12-optgroup-dark-theme.spec.js` → `issue-13-14-focus-escape.spec.js` → `issue-16-persist-size.js`（12）→ `issue-21-ux.spec.js`（11）→ `v290-layout-state.spec.js`（11）→ `v290-width-only.spec.js`（9）→ `v290-diagnostics.spec.js`（8）→ `v290-theme-auto.spec.js`（10）→ `v290-resize.spec.js`（12）→ `v290-inputrow.spec.js`（9）→ `v300-size-vars.spec.js`（8）→ `v310-audit.spec.js`（GH-#23–GH-#29，7 项）→ `layout-standard.spec.js` → `v313-clamp-persist.spec.js`（3，缩窗不改写存档）→ `v313-theme-glass.spec.js`（7，force / 浅色 / 移动端层叠）→ `v314-hotpath.spec.js`（4，延迟 dialog 发现 / 玻璃缓存）→ `v320-labels.spec.js`（6，默认文案 / 自定义 labels / config 全局 / showToast / 非法值）→ `v330-switch-glass.spec.js`（6，玻璃内关闭态开关轨道 / 面板与页面不增强 / popover 四容器 / 浅色 / solid 回退） |
 | `npm run test:issue16` / `test:issue21` / `test:layout` / `test:widthonly` / `test:diagnostics` / `test:theme` / `test:resize` / `test:inputrow` / `test:sizevars` / `test:hotpath` | 单跑某一条回归（改持久化 / 进度条 / 滚动行为 / 布局导入导出 / 尺寸三态 / 诊断快照 / 主题跟随系统 / 调尺寸手柄 / 输入行 / 尺寸载体与状态迁移时） |
+| `npm run test:visual` | `visual.spec.js`（6 场景 dark / light / solid / glass × 桌面 / 移动，9 项断言：可见与无溢出 / bbox 720×88vh 居中 / 移动抽屉贴底 / 主题亮度差 / solid ≈ `--nvui-bg` 与 blur 判定 / 非空白 / 重复截图抖动 ≤ 2 / 基线容差 / 零错误）。**独立运行，不进 `test:browser`**；`--update`（`npm run visual:update`）重写 `test/visual-baseline.json` 并归档截图到 `st-lab-out/visual/`（已 gitignore） |
 | `npm run test:stress` | `stress-m1-persistence.js`（19，持久化/损坏数据/竞态）→ `stress-m2-header.js`（15，头部控制流） |
 | `npm run test:e2e` | `test-e2e-v250.js`（58，v2.5.0 全路径） |
 | `npm run test:glass` | `st-glass-transparency.js` |

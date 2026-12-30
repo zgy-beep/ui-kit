@@ -29,6 +29,7 @@
 
 | 版本 | 日期 | 类型 | 内容一句话 | 出口数据 |
 | :--- | :--- | :--- | :--- | :--- |
+| v3.3.1 | 2026-12-30 | PATCH | 四态视觉回归冒烟：新增 `test/visual.spec.js`（6 场景 / 9 项断言：bbox、主题亮度、solid/glass 层叠、非空白、抖动、基线容差、零错误）与入库基线 `test/visual-baseline.json`；`test:visual` / `visual:update` / `visual:self`（7 项反向自检）；4 资产仅版本号变化 | `npm test` 387/0；`visual:self` 7/7；`test:visual` 9/9；`verify:release --self-test` 18/18；`verify:all` 11/11（pack v3.3.1）；tokens 113 / 48 |
 | v3.3.0 | 2026-12-30 | MINOR | AUDIT 残余收敛：新增 `--nvui-switch-off-bg-on-glass`（深 0.42 / 浅 0.62），承诺 AA 的玻璃容器内关闭态开关轨道 / 滑钮对玻璃底 ≥3:1；面板态明确保留；焦点环整数与能力降级源顺序断言；新增 `v330-switch-glass.spec.js` 6 项 | `npm test` 387/0；`verify:release --self-test` 18/18；`verify:all` 11/11（pack v3.3.0）；浏览器 19 套含 `v330-switch-glass` 6/6；tokens 113 / 48 |
 | v3.2.0 | 2026-12-30 | MINOR | 可配置 ARIA / 内置文案：`createPanel({ labels })` / `showToast({ labels })` / `NVUI.config.labels`，18 个键默认中文逐字节不变；新增 `test-labels.js` 6 项与 `v320-labels.spec.js` 6 项 | `npm test` 382/0；`verify:all` 11/11（pack v3.2.0）；浏览器 18 套含 `v320-labels` 6/6 |
 | v3.1.7 | 2026-12-30 | PATCH | 发布门禁与文档对齐：`verify:release` 增加 AI-GUIDE 头部 / UPGRADING 当前版本 / package-lock 两处 / preview 徽标校验与 18 项反向自检；修正 README resize 尺寸载体、探针路径与令牌数 | `npm test` 376/0；`verify:release --self-test` 18/18；`verify:all` 11/11（pack v3.1.7） |

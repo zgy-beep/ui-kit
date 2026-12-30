@@ -1,8 +1,15 @@
-# UPGRADING · v3.3.0
+# UPGRADING · v3.3.1
 
-本文件是**常青升级指南**：当前版本是 v3.3.0。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
+本文件是**常青升级指南**：当前版本是 v3.3.1。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
 [MIGRATION-v3.md](MIGRATION-v3.md)**；再往前的历史版本差异见 [MIGRATION-v2.md](MIGRATION-v2.md)。
 下文各节按版本从新到旧排列，历史小节保留其**当时**的版本号，不要拿它当当前版本。
+
+## 3.3.0 → 3.3.1
+
+4 个运行资产（`tokens.css` / `components.css` / `nvui-api.js` / `tokens.json`）除版本号外无任何变化，覆盖即可；无需改业务代码。
+
+- 本版只新增仓库维护用的四态视觉回归冒烟（`test/visual.spec.js` + 入库基线 `test/visual-baseline.json`，命令 `npm run test:visual` / `visual:update` / `visual:self`），不改变任何运行时语义。
+- 覆盖后用 `NVUI.selfCheck({ expect: '3.3.1' })` 核对版本。
 
 ## 3.2.0 → 3.3.0
 

@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 860
+    },
+    "mobile": {
+      "width": 500,
+      "height": 860
+    }
+  },
+  "scenarios": {
+    "desktop-dark": {
+      "bbox": {
+        "left": 280,
+        "top": 51.59,
+        "width": 720,
+        "height": 756.8
+      },
+      "samples": {
+        "panel": [
+          54.4,
+          58.1,
+          61.6
+        ],
+        "overlay": [
+          6,
+          40,
+          75
+        ]
+      }
+    },
+    "desktop-light": {
+      "bbox": {
+        "left": 280,
+        "top": 51.59,
+        "width": 720,
+        "height": 756.8
+      },
+      "samples": {
+        "panel": [
+          204.8,
+          205.8,
+          206.4
+        ],
+        "overlay": [
+          56,
+          88,
+          121
+        ]
+      }
+    },
+    "desktop-solid": {
+      "bbox": {
+        "left": 280,
+        "top": 51.59,
+        "width": 720,
+        "height": 756.8
+      },
+      "samples": {
+        "panel": [
+          22,
+          26,
+          36
+        ],
+        "overlay": [
+          10,
+          21,
+          34
+        ]
+      }
+    },
+    "desktop-glass": {
+      "bbox": {
+        "left": 280,
+        "top": 51.59,
+        "width": 720,
+        "height": 756.8
+      },
+      "samples": {
+        "panel": [
+          54.4,
+          58.1,
+          61.6
+        ],
+        "overlay": [
+          6,
+          40,
+          75
+        ]
+      }
+    },
+    "mobile-dark": {
+      "bbox": {
+        "left": 0,
+        "top": 68.81,
+        "width": 500,
+        "height": 791.19
+      },
+      "samples": {
+        "panel": [
+          20.9,
+          41.7,
+          65.6
+        ],
+        "overlay": [
+          6,
+          39.8,
+          73.6
+        ]
+      }
+    },
+    "mobile-light": {
+      "bbox": {
+        "left": 0,
+        "top": 68.81,
+        "width": 500,
+        "height": 791.19
+      },
+      "samples": {
+        "panel": [
+          188,
+          198,
+          209.3
+        ],
+        "overlay": [
+          55.9,
+          87.9,
+          120.5
+        ]
+      }
+    }
+  }
+}

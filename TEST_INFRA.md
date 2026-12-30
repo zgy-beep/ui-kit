@@ -65,6 +65,26 @@ node test/issue-13-14-focus-escape.spec.js
 
 ---
 
+### 2.4 Four-state Visual Regression Smoke (v3.3.1)
+
+`test/visual.spec.js` 提供「主题 × 玻璃表面 × 桌面 / 移动」的像素级冒烟基线，用于捕获主题色、层叠（玻璃透出 / 实心回退 / force 玻璃）与面板尺寸的回归。零第三方依赖（仅复用 `scripts/resolve-browser.js` 解析本机 Chrome 与 `playwright-core`），无需 SillyTavern 宿主。
+
+```bash
+npm run test:visual      # 对比入库基线 test/visual-baseline.json
+npm run visual:update    # 重写基线并归档截图到 st-lab-out/visual/
+npm run visual:self      # 纯 Node 反向自检（不启动 Chrome）
+```
+
+- **场景（6）**：`desktop-dark` / `desktop-light` / `desktop-solid` / `desktop-glass` / `mobile-dark` / `mobile-light`。桌面视口 1280×860、移动 500×860；`desktop-glass` 给宿主 `body.no-blur`（模拟 ST Fast UI `backdrop-filter: unset !important`）并传 `glass: 'force'`。
+- **确定性**：固定 CSS 色块渐变背景（不依赖字体 / 图片）、`prefers-reduced-motion: reduce` 模拟关闭动效、`deviceScaleFactor: 1`；每个场景截两张 PNG 并比较两次采样，抖动 > 2 即红（flake 门禁）。
+- **采样方式**：浏览器内 `createImageBitmap` + canvas 解码，取「面板内部空白区」与「遮罩外左上角宿主区」两块平均 RGB，再加全图抽样颜色数（非空白判定）；`test/visual-baseline.json`（schema 1）只存均色与面板 bbox，不存整图。
+- **9 项断言**：V1 可见 / 截图尺寸 = viewport / 无横向溢出；V2 桌面 4 态 bbox 一致 720 × 88vh 且水平居中；V3 移动抽屉 100% 宽、92dvh 贴底、tabs 隐藏 / bottomNav 显示；V4 浅色面板 / 遮罩采样明显亮于深色；V5 solid ≈ `--nvui-bg` 且无 blur、dark 含 blur、glass 在宿主 no-blur 下仍为 blur 且 `data-nvui-glass` 正确；V6 截图非空白（distinct 颜色足够）；V7 两次截图抖动 ≤ 2；V8 与基线在容差内；V9 零 pageerror / console error。
+- **容差**：采样均色每通道 8（`desktop-glass` 因 backdrop blur 为 12）；bbox 1.2px；重复截图 2。调整容差后**必须**跑 `npm run visual:self`（7 项反向自检：一致 0 问题、面板色 +20 / 遮罩色 -15 / 宽 +6px / 顶偏移 +4px 必红、glass 容差边界、缺场景与无基线必红）。
+- **基线维护**：有意改变视觉后运行 `npm run visual:update` 重写基线并目检 `st-lab-out/visual/*.png`（`VISUAL_OUT` 可覆盖输出目录）；`test/visual-baseline.json` 入库，`st-lab-out/` 已 gitignore。缺少基线时 `test:visual` 失败并提示 `--update`。
+- **门禁边界**：`test:visual` 独立运行，不塞进 `test:browser`（避免默认门禁时长膨胀），也不在 `verify:all` 中强制执行。
+
+---
+
 ## 3. Feature Inventory Coverage Matrix
 
 | Feature ID | Feature Name | Requirement Ref | Target Milestone | Tier 1 Tests | Tier 2 Tests | Tier 3 Tests | Tier 4 Scenarios |
