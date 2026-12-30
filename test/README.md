@@ -13,6 +13,7 @@
 | `npm run tokens:check` | `scripts/tokens-v1-to-v2.js --check` | `tokens.json` schema 2 元信息与 `tokens.css` 注释是否漂移（`tokens:migrate` 重新生成） |
 | `npm run verify:release` | `scripts/verify-release.js` | 发布一致性：10 处版本声明 + AI-GUIDE 头 / UPGRADING 当前版本 / package-lock 两处 / preview 徽标、模板 MD5、CDN tag、CHANGELOG / README 时间线；`--self-test` 18 项反向验证 |
 | `npm run test:labels` | `test-labels.js` | 可配置 ARIA / 内置文案守护（Node 单测：默认中文逐字锁定、无硬编码残留、优先级规则、文档同步；随 `npm test` 一起执行） |
+| `npm run lint` | `.eslintrc.cjs` | 独立代码质量检查（v3.5.1，不接入 `verify:all`）：`max-len` 120 只约束 `nvui-api.js` / `scripts` / `st-extension-template/index.js`，`no-var` / `no-console` 关闭；忽略 `test/archive/`、`test/probe/` 与模板镜像 |
 | `npm run test:perf` | `perf.spec.js` | 性能基线 + 体积预算（7 项：gzip 预算 / 生命周期 / 玻璃同步 / 宿主模态变更流 / 多面板 / 零错误）；`verify:all` 浏览器段第 11 步 |
 | `npm run test:switchglass` | `v330-switch-glass.spec.js` | 玻璃容器内关闭态开关（v3.3.0，6 项浏览器断言：深色弹窗 / 面板与页面基础值 / popover 四容器 / 浅色 / `.nvui-solid` 回退 / 零错误） |
 | `npm run test:swipeclose` | `v340-swipe-close.spec.js` | 手机底部抽屉下滑关闭（v3.4.0 引入 / v3.5.0 修复，17 项浏览器断言：默认关闭不触发 / opt-in 把手 button 与 Enter·Space·click 等价 / 56×24 命中区 / `swipeCloseLabel` 与 labels 覆盖 / 96px 距离 / 页内合成触摸速度 flick / 回弹 / 横向与向上不触发 / 滚动冲突（0 次 preventDefault + scrollTop 下降）/ 内容区顶部可关 / 交互元素不触发 / 桌面与 601px 不参与 / Esc 单层调度 / 滑掉后立即重开 reset / 回弹后 250ms 点击把手 / `touchcancel` / 第二指落下 / 零错误；CDP 真实触摸事件） |

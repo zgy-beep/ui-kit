@@ -1,7 +1,7 @@
 /**
  * SillyTavern NVUI Kit · 可选运行时 API（零依赖）
  * ------------------------------------------------------------------
- * 版本：ui-kit v3.5.0（与 package.json / tokens.css / components.css 版本号保持一致）
+ * 版本：ui-kit v3.5.1（与 package.json / tokens.css / components.css 版本号保持一致）
  * 用途：给插件/其它软件一个「可调用的设计接口」——用函数创建符合本 Kit 规范的面板、
  *       标签页、折叠分组、开关行、输入行、进度条、吐司，自动带上布局标准、无障碍属性、
  *       动效降级与焦点管理，避免每个插件各写一套 DOM。
@@ -52,7 +52,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : this), function () {
     'use strict';
 
-    var VERSION = '3.5.0';
+    var VERSION = '3.5.1';
     var PANEL_CLASS = 'nvui-panel';
     var TOAST_LAYER_ID = 'nvui-api-toast-layer';
 
@@ -449,7 +449,8 @@
      * （复现：纯文本面板从激活 tab 按一次 Tab 即逃出面板）。
      */
     /* 面板内可 Tab 的元素（focus trap 与初始焦点共用一份，避免两处选择器漂移） */
-    var PANEL_FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    var PANEL_FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), '
+        + 'select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
     function trapTabFocus(event, panel, focusableSelector) {
         var items = Array.prototype.filter.call(
@@ -684,7 +685,8 @@
         try {
             if (window.matchMedia && window.matchMedia('(prefers-reduced-transparency: reduce)').matches) reduce = '1';
         } catch (err) { /* matchMedia 不可用时忽略 */ }
-        var rootClass = (document.documentElement.className || '').replace(/\bnvui-glass-fallback\b/, '').replace(/\s+/g, ' ').trim();
+        var rootClass = (document.documentElement.className || '')
+            .replace(/\bnvui-glass-fallback\b/, '').replace(/\s+/g, ' ').trim();
         return [
             rootClass,
             (document.body && document.body.className) || '',
@@ -716,12 +718,17 @@
             de.classList.remove(GLASS_FALLBACK_CLASS);
             restoreFallback = true;
         }
-        if (de && de.classList && de.classList.contains('nvui-solid')) { de.classList.remove('nvui-solid'); restoreSolid.push(de); }
-        if (body && body.classList && body.classList.contains('nvui-solid')) { body.classList.remove('nvui-solid'); restoreSolid.push(body); }
+        if (de && de.classList && de.classList.contains('nvui-solid')) {
+            de.classList.remove('nvui-solid'); restoreSolid.push(de);
+        }
+        if (body && body.classList && body.classList.contains('nvui-solid')) {
+            body.classList.remove('nvui-solid'); restoreSolid.push(body);
+        }
         var probe = document.createElement('div');
         probe.className = 'nvui-glass';
         probe.setAttribute('aria-hidden', 'true');
-        probe.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px;top:0;';
+        probe.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;'
+            + 'pointer-events:none;left:-9999px;top:0;';
         document.body.appendChild(probe);
         var state = 'supported';
         var reason = '';
@@ -1057,7 +1064,8 @@
             input = el('textarea', 'nvui-input is-textarea');
             input.rows = (typeof opts.rows === 'number' && opts.rows > 0) ? Math.round(opts.rows) : 3;
         } else {
-            input = el('input', 'nvui-input' + (type === 'number' ? ' is-number' : (type === 'path' ? ' is-path' : '')));
+            input = el('input', 'nvui-input'
+                + (type === 'number' ? ' is-number' : (type === 'path' ? ' is-path' : '')));
             input.type = domType;
         }
         if (type === 'path' || isTextarea) {
@@ -1137,7 +1145,9 @@
         var opts = options || {};
         if (!opts.title) warnOnce('accordion-title', 'accordion(): 缺少 title，将渲染空标题折叠组');
         var root = el('div', 'nvui-acc' + (opts.open ? ' is-open' : ''));
-        var head = el('button', 'nvui-acc-head nvui-acc-header', { type: 'button', 'aria-expanded': opts.open ? 'true' : 'false' });
+        var head = el('button', 'nvui-acc-head nvui-acc-header', {
+            type: 'button', 'aria-expanded': opts.open ? 'true' : 'false',
+        });
         var title = el('span', 'nvui-acc-title', { text: opts.title || '' });
         var summary = el('span', 'nvui-acc-summary', { text: opts.summary || '' });
         var chev = el('i', 'nvui-acc-chev', { 'aria-hidden': 'true' });
@@ -1182,7 +1192,9 @@
     /** 线性进度条：role=progressbar + .nvui-progress-bar（宽度由 API 设置） */
     function progress(options) {
         var opts = options || {};
-        if (opts.indeterminate && !opts.label) warnOnce('progress-label', 'progress({indeterminate:true}): 缺少 label/aria-label，屏幕阅读器无法获知进度含义');
+        if (opts.indeterminate && !opts.label) {
+            warnOnce('progress-label', 'progress({indeterminate:true}): 缺少 label/aria-label，屏幕阅读器无法获知进度含义');
+        }
         var initial = normalizeProgressValue(opts.value);
         var trackAttrs = {
             role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100',
@@ -1491,7 +1503,8 @@
                         } else if (node.children && node.children.length > 0) {
                             /* NEW-28：快速跳过不可能包含 dialog 的纯文本内联标签 */
                             var tn = node.tagName;
-                            if (tn !== 'SPAN' && tn !== 'P' && tn !== 'CODE' && tn !== 'EM' && tn !== 'STRONG' && tn !== 'I' && tn !== 'B') {
+                            if (tn !== 'SPAN' && tn !== 'P' && tn !== 'CODE'
+                                && tn !== 'EM' && tn !== 'STRONG' && tn !== 'I' && tn !== 'B') {
                                 /* NEW-30：子树中若存在 dialog 时由 runPendingDialogScan 标记并同步 */
                                 queueDialogRootScan(node);
                             }
@@ -1663,10 +1676,12 @@
     function getViewport() {
         var vw = (typeof window !== 'undefined' && typeof window.innerWidth === 'number' && window.innerWidth > 0)
             ? window.innerWidth
-            : ((typeof document !== 'undefined' && document.documentElement && document.documentElement.clientWidth) || 0);
+            : ((typeof document !== 'undefined' && document.documentElement
+                && document.documentElement.clientWidth) || 0);
         var vh = (typeof window !== 'undefined' && typeof window.innerHeight === 'number' && window.innerHeight > 0)
             ? window.innerHeight
-            : ((typeof document !== 'undefined' && document.documentElement && document.documentElement.clientHeight) || 0);
+            : ((typeof document !== 'undefined' && document.documentElement
+                && document.documentElement.clientHeight) || 0);
         return { vw: vw, vh: vh, isMobile: vw <= 600 };
     }
 
@@ -1729,7 +1744,8 @@
             out.size = {
                 w: (typeof size.w === 'number') ? size.w : ((typeof size.width === 'number') ? size.width : null),
                 h: (typeof size.h === 'number') ? size.h : ((typeof size.height === 'number') ? size.height : null),
-                mode: size.isMaximized ? 'maximized' : ((typeof size.mode === 'string' && size.mode) ? size.mode : 'normal'),
+                mode: size.isMaximized ? 'maximized'
+                    : ((typeof size.mode === 'string' && size.mode) ? size.mode : 'normal'),
             };
         }
         return out;
@@ -1796,8 +1812,10 @@
         var maxH = Math.max(minH, Math.max(0, vh - margin * 2));
 
         var fallbackW = (options && typeof options.width === 'number' && !isNaN(options.width)) ? options.width : 720;
-        var targetW = (savedSize && typeof savedSize.width === 'number' && !isNaN(savedSize.width)) ? savedSize.width : fallbackW;
-        var targetH = (savedSize && typeof savedSize.height === 'number' && !isNaN(savedSize.height)) ? savedSize.height : null;
+        var targetW = (savedSize && typeof savedSize.width === 'number'
+            && !isNaN(savedSize.width)) ? savedSize.width : fallbackW;
+        var targetH = (savedSize && typeof savedSize.height === 'number'
+            && !isNaN(savedSize.height)) ? savedSize.height : null;
 
         var clampedW = Math.max(minW, Math.min(targetW, maxW));
         var clampedH = targetH ? Math.max(minH, Math.min(targetH, maxH)) : null;
@@ -1810,7 +1828,8 @@
             styleHeight: clampedH ? (clampedH + 'px') : '',
         };
 
-        if (savedPos && typeof savedPos.x === 'number' && typeof savedPos.y === 'number' && !isNaN(savedPos.x) && !isNaN(savedPos.y)) {
+        if (savedPos && typeof savedPos.x === 'number' && typeof savedPos.y === 'number'
+            && !isNaN(savedPos.x) && !isNaN(savedPos.y)) {
             var clampedX = Math.max(margin, Math.min(savedPos.x, vw - clampedW - margin));
             var clampedY = Math.max(margin, Math.min(savedPos.y, vh - (clampedH || 400) - margin));
             res.x = clampedX;
@@ -2072,7 +2091,8 @@
             if (head) {
                 /* 只负责「点击后落盘」；开合行为由工厂或 ensureAccordionBehavior 提供 */
                 bindAccordionEvent(head, 'click', function () {
-                    if (ctx.persistConfig() && ctx.persistConfig().accordion && !ctx.isRestoring() && !ctx.isDisposed()) {
+                    if (ctx.persistConfig() && ctx.persistConfig().accordion
+                        && !ctx.isRestoring() && !ctx.isDisposed()) {
                         ctx.schedulePersistSave();
                     }
                 }, item);
@@ -2136,7 +2156,8 @@
                 accId = uniqueAccordionId(autoAccordionId(accNode));
                 if (!autoKeyWarned) {
                     autoKeyWarned = true;
-                    ctx.warn('trackAccordion(): 折叠条缺少稳定键（id / data-nvui-acc-key），已按面板内顺序生成 "' + accId + '"；DOM 顺序变化会导致状态错位，建议注入时给出 id');
+                    ctx.warn('trackAccordion(): 折叠条缺少稳定键（id / data-nvui-acc-key），'
+                        + '已按面板内顺序生成 "' + accId + '"；DOM 顺序变化会导致状态错位，建议注入时给出 id');
                 }
             }
             var idItem = findAccordionItemById(accId);
@@ -2255,7 +2276,9 @@
                 size: (sizeOpt === 'width-only') ? 'width-only' : (sizeOpt !== false),
                 tab: opts.persist.tab !== false,
                 accordion: opts.persist.accordion !== false,
-                storage: (opts.persist.storage && typeof opts.persist.storage.get === 'function' && typeof opts.persist.storage.set === 'function')
+                storage: (opts.persist.storage
+                    && typeof opts.persist.storage.get === 'function'
+                    && typeof opts.persist.storage.set === 'function')
                     ? opts.persist.storage
                     : defaultStorageAdapter,
             };
@@ -2350,7 +2373,8 @@
                         currentH = vh;
                     } else if (!useCssHeight && panel.offsetHeight > 0 && !isMobile) {
                         currentH = panel.offsetHeight;
-                    } else if (!useCssHeight && loadedState && loadedState.size && typeof loadedState.size.h === 'number') {
+                    } else if (!useCssHeight && loadedState && loadedState.size
+                        && typeof loadedState.size.h === 'number') {
                         currentH = loadedState.size.h;
                     }
                 }
@@ -2381,7 +2405,8 @@
                     var savedAccKeys = Object.keys(loadedState.accordion);
                     for (var ki = 0; ki < savedAccKeys.length; ki++) {
                         var k = savedAccKeys[ki];
-                        if (currentAccState[k] === undefined && Object.prototype.hasOwnProperty.call(loadedState.accordion, k)) {
+                        if (currentAccState[k] === undefined
+                            && Object.prototype.hasOwnProperty.call(loadedState.accordion, k)) {
                             currentAccState[k] = loadedState.accordion[k];
                         }
                     }
@@ -2471,7 +2496,8 @@
                     useCssHeight = saved.size.h === null && !maximized;
                     /* 目标尺寸取存档原值（未钳制）；写进 CSS 变量的是钳制后的显示值。 */
                     desiredW = (typeof saved.size.w === 'number' && !isNaN(saved.size.w)) ? saved.size.w : null;
-                    desiredH = (widthOnly || typeof saved.size.h !== 'number' || isNaN(saved.size.h)) ? null : saved.size.h;
+                    desiredH = (widthOnly || typeof saved.size.h !== 'number'
+                        || isNaN(saved.size.h)) ? null : saved.size.h;
                     var clamped = clampPanelLayout({ width: saved.size.w, height: saved.size.h }, saved.position, opts);
                     if (clamped.isMobile) {
                         clearPanelSize(panel);
@@ -2572,7 +2598,8 @@
             var targetH = desiredH;
             if (targetH === null) {
                 targetH = readPanelSize(panel, 'height');
-                if (targetH === null && useSavedH && loadedState && loadedState.size && typeof loadedState.size.h === 'number') {
+                if (targetH === null && useSavedH && loadedState && loadedState.size
+                    && typeof loadedState.size.h === 'number') {
                     targetH = loadedState.size.h;
                 }
                 if (targetH !== null) desiredH = targetH;
@@ -2952,7 +2979,8 @@
          * 若宿主页面一个都没有，则保持现状（焦点留在 BODY）并告警。
          */
         function focusFirstVisible() {
-            var list = document.querySelectorAll('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])');
+            var list = document.querySelectorAll('a[href], button, input, select, textarea, '
+                + '[tabindex]:not([tabindex="-1"])');
             for (var i = 0; i < list.length; i++) {
                 var cand = list[i];
                 if (!cand || !isFocusable(cand)) continue;
@@ -3026,7 +3054,8 @@
 
             var bottomNav = ctx.bottomNav();
             if (bottomNav) {
-                Array.prototype.forEach.call(bottomNav.querySelectorAll('.nvui-bottom-nav-item'), function (item, index) {
+                Array.prototype.forEach.call(bottomNav.querySelectorAll('.nvui-bottom-nav-item'),
+                    function (item, index) {
                     var on_ = tabs[index] && tabs[index].domKey === domKey;
                     item.classList.toggle('is-active', on_);
                     if (on_) item.setAttribute('aria-current', 'page');
@@ -3112,7 +3141,8 @@
                 }
 
                 currentUpdateConfig = updateConfig;
-                var verStr = (updateConfig.version === null || updateConfig.version === undefined) ? '' : String(updateConfig.version);
+                var verStr = (updateConfig.version === null || updateConfig.version === undefined)
+                    ? '' : String(updateConfig.version);
                 var labelStr = (updateConfig.label !== null && updateConfig.label !== undefined)
                     ? String(updateConfig.label)
                     : (verStr ? formatLabel(labels.updateBadgeVersion, { version: verStr }) : labels.updateBadge);
@@ -3121,7 +3151,9 @@
                     updatePill = el('span', 'nvui-badge is-accent nvui-update-pill', {
                         role: 'button',
                         tabindex: '0',
-                        'aria-label': updateConfig.ariaLabel || (verStr ? formatLabel(labels.updateAvailableVersion, { version: verStr }) : labels.updateAvailable),
+                        'aria-label': updateConfig.ariaLabel || (verStr
+                            ? formatLabel(labels.updateAvailableVersion, { version: verStr })
+                            : labels.updateAvailable),
                     });
 
                     var handleUpdateTrigger = function (e) {
@@ -3161,7 +3193,10 @@
 
                     title.appendChild(updatePill);
                 } else {
-                    updatePill.setAttribute('aria-label', updateConfig.ariaLabel || (verStr ? formatLabel(labels.updateAvailableVersion, { version: verStr }) : labels.updateAvailable));
+                    updatePill.setAttribute('aria-label', updateConfig.ariaLabel
+                        || (verStr
+                            ? formatLabel(labels.updateAvailableVersion, { version: verStr })
+                            : labels.updateAvailable));
                 }
 
                 // 严格采用 textContent 写入文本，杜绝 XSS 注入通道
@@ -3642,7 +3677,8 @@
             if (!state.locked) {
                 if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return;
                 if (!isDrawer() || Math.abs(dx) > Math.abs(dy) || dy <= 0) { state = null; return; }
-                if (state.source === 'content' && state.scrollEl && state.scrollEl.scrollTop > 0) { state = null; return; }
+                if (state.source === 'content' && state.scrollEl
+                    && state.scrollEl.scrollTop > 0) { state = null; return; }
                 state.locked = true;
                 panel.classList.remove('is-swiping-snap');
                 panel.classList.add('is-swiping');
@@ -3735,6 +3771,55 @@
         return 'nvui-btn' + (safeVariant ? ' is-' + safeVariant : '') + (size === 'sm' ? ' is-sm' : '');
     }
 
+    /* v3.5.1：createPanel 体内长行收口用的模块级轻量 helper（行为不变，函数体行数不增） */
+    function panelTitleText(title, labels) {
+        if (typeof title === 'symbol') return labels.panelFallbackTitle;
+        return title || labels.panelFallbackTitle;
+    }
+
+    function createPanelRoot(id, opts) {
+        return el('div', 'nvui-panel' + panelDensityClass(opts), {
+            role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': id + '-title',
+        });
+    }
+
+    function createPanelResizeGrip(opts, panel, persist, labels, isDisposed) {
+        if (!opts.resizable) return null;
+        return createResizeGrip({
+            panel: panel, persist: persist, opts: opts, labels: labels, isDisposed: isDisposed,
+        });
+    }
+
+    function createSheetHandle(opts, labels) {
+        if (opts.swipeToClose !== true) return el('div', 'nvui-sheet-handle', { 'aria-hidden': 'true' });
+        return el('button', 'nvui-sheet-handle', { type: 'button', 'aria-label': labels.swipeCloseLabel });
+    }
+
+    function swipeCloseFor(opts, panel, overlay, handle, close, isDisposed) {
+        if (opts.swipeToClose !== true) return null;
+        return createSwipeClose({
+            panel: panel, overlay: overlay, handle: handle, close: close, isDisposed: isDisposed,
+        });
+    }
+
+    function themeToggleHasInitial(tt) {
+        if (!tt || typeof tt !== 'object') return false;
+        return tt.initial === 'dark' || tt.initial === 'light';
+    }
+
+    function notifyThemeChange(tt, nextTheme) {
+        try { tt.onThemeChange(nextTheme); } catch (e) { warn('themeToggle.onThemeChange error', e); }
+    }
+
+    function tabLabelText(t) {
+        if (typeof t.label === 'symbol' || typeof t.key === 'symbol') return '标签';
+        return String(t.label || t.key);
+    }
+
+    function sectionTitleNode(writer, key, text) {
+        return writer.addNode(key, el('div', 'nvui-section-title', { text: text }));
+    }
+
     function createPanel(options) {
         var opts = options || {}; var labels = resolveLabels(opts.labels);
         /* 面板 id 会被派生出 -layer / -overlay / -title / -tab-* / -pane-* 等多个 DOM id，
@@ -3759,7 +3844,7 @@
         var updateCtl = null;
 
         /* NEW-36：显式设置 closing="" 与 role="presentation"，杜绝 SillyTavern fixToastrForDialogs 劫持注入 */
-        var dialogTitleStr = (typeof opts.title === 'symbol') ? labels.panelFallbackTitle : (opts.title || labels.panelFallbackTitle);
+        var dialogTitleStr = panelTitleText(opts.title, labels);
         var dialog = el('dialog', 'nvui-tl', {
             id: id + '-layer',
             closing: '',
@@ -3770,7 +3855,7 @@
         });
         stampVersion(dialog);
         var overlay = el('div', 'nvui-overlay is-panel', { id: id + '-overlay', hidden: '' });
-        var panel = el('div', 'nvui-panel' + panelDensityClass(opts), { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': id + '-title' });
+        var panel = createPanelRoot(id, opts);
         /* 持久化子系统（G-01 第二步）：7 个函数已抽到模块级 createPersistence。
            依赖全部以 getter 形式注入 —— 此刻 tabs / keyMap / acc 尚未初始化，
            直接传值会得到 undefined（这是本类重构最容易踩的坑）。 */
@@ -3808,7 +3893,7 @@
         /* 玻璃模式控制器（G-01 第七步）：模式状态、系统偏好监听与生效值计算都在 factory 内，
            面板侧只保留 setMode / getState 两个出口（destroy 时 dispose）。 */
         var glassCtl = createGlassController({ dialog: dialog, mode: opts.glass });
-        var resizeGrip = opts.resizable ? createResizeGrip({ panel: panel, persist: persist, opts: opts, labels: labels, isDisposed: function () { return disposed; } }) : null;
+        var resizeGrip = createPanelResizeGrip(opts, panel, persist, labels, function () { return disposed; });
         /* 初始自定义宽度（opts.width，默认交由 CSS / token 720px） */
         if (typeof opts.width === 'number' && !isNaN(opts.width)) {
             var initClamp = clampPanelLayout({ width: opts.width }, null, opts);
@@ -3817,9 +3902,9 @@
             }
         }
         /* 手机拖拽把手：默认纯视觉；swipeToClose 时升级为可聚焦按钮（键盘 / 点击等价） */
-        var sheetHandle = opts.swipeToClose === true ? el('button', 'nvui-sheet-handle', { type: 'button', 'aria-label': labels.swipeCloseLabel }) : el('div', 'nvui-sheet-handle', { 'aria-hidden': 'true' });
+        var sheetHandle = createSheetHandle(opts, labels);
         panel.appendChild(sheetHandle);
-        var swipeClose = opts.swipeToClose === true ? createSwipeClose({ panel: panel, overlay: overlay, handle: sheetHandle, close: closePanel, isDisposed: function () { return disposed; } }) : null;
+        var swipeClose = swipeCloseFor(opts, panel, overlay, sheetHandle, closePanel, function () { return disposed; });
         /* 标题栏 */
         var header = el('div', 'nvui-panel-header');
         var title = el('b', 'nvui-panel-title', { id: id + '-title', text: opts.title || labels.panelFallbackTitle });
@@ -3848,7 +3933,7 @@
         var updateThemeToggleUi = null;
 
         if (hasThemeToggle) {
-            if (opts.themeToggle && typeof opts.themeToggle === 'object' && (opts.themeToggle.initial === 'dark' || opts.themeToggle.initial === 'light')) {
+            if (themeToggleHasInitial(opts.themeToggle)) {
                 setTheme(opts.themeToggle.initial);
             }
             var curLight = isCurrentLight();
@@ -3876,7 +3961,7 @@
                     try { opts.onThemeChange(nextTheme); } catch (e) { warn('onThemeChange error', e); }
                 }
                 if (opts.themeToggle && typeof opts.themeToggle.onThemeChange === 'function') {
-                    try { opts.themeToggle.onThemeChange(nextTheme); } catch (e) { warn('themeToggle.onThemeChange error', e); }
+                    notifyThemeChange(opts.themeToggle, nextTheme);
                 }
             });
 
@@ -3955,7 +4040,7 @@
                 });
                 var ic = iconNode(t.icon);
                 if (ic) tab.appendChild(ic);
-                var tabLabelStr = (typeof t.label === 'symbol' || typeof t.key === 'symbol') ? '标签' : String(t.label || t.key);
+                var tabLabelStr = tabLabelText(t);
                 tab.appendChild(document.createTextNode(tabLabelStr));
                 on(tab, 'click', function () { tabCtl.switchTo(t.domKey); });
                 tabsNav.appendChild(tab);
@@ -4226,7 +4311,7 @@
             trackAccordion: acc.track,
             adoptAccordions: acc.adopt,
             addProgress: function (key, o) { return writer.addNode(key, progress(o)); },
-            addSectionTitle: function (key, text) { return writer.addNode(key, el('div', 'nvui-section-title', { text: text })); },
+            addSectionTitle: function (key, text) { return sectionTitleNode(writer, key, text); },
             clearLayoutState: persist.clearLayout,
             getLayoutState: persist.getLayout,
             setLayoutState: persist.setLayout,
@@ -4291,7 +4376,9 @@
             return layer;
         }
         /* NEW-36：显式增加 closing="" 与 role="presentation" */
-        var dialog = el('dialog', 'nvui-tl nvui-tl-toast', { id: TOAST_LAYER_ID, closing: '', role: 'presentation', 'aria-label': toastLabels.toastLayerLabel });
+        var dialog = el('dialog', 'nvui-tl nvui-tl-toast', {
+            id: TOAST_LAYER_ID, closing: '', role: 'presentation', 'aria-label': toastLabels.toastLayerLabel,
+        });
         var stack = el('div', 'nvui-toast-stack');
         dialog.appendChild(stack);
         try {
@@ -4321,7 +4408,8 @@
         installHostModalWatcher();
         var stack = q('.nvui-toast-stack', layer);
         if (!stack) return { element: null, dismiss: function () {} };
-        var toast = el('div', 'nvui-toast' + (opts.type ? ' is-' + opts.type : ''), { role: 'status', 'data-nvui-version': VERSION });
+        var toast = el('div', 'nvui-toast' + (opts.type ? ' is-' + opts.type : ''),
+            { role: 'status', 'data-nvui-version': VERSION });
         stampVersion(toast);
         var ic = iconNode(opts.icon || 'fa-solid fa-circle-info');
         if (ic) toast.appendChild(ic);
@@ -4485,7 +4573,8 @@
                     var inner = rule.cssRules;
                     if (inner && inner.length) {
                         for (var k = 0; k < inner.length; k++) {
-                            if (inner[k] && inner[k].selectorText && inner[k].selectorText.indexOf(needle) !== -1) return true;
+                            if (inner[k] && inner[k].selectorText
+                                && inner[k].selectorText.indexOf(needle) !== -1) return true;
                         }
                     }
                 }

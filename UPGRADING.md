@@ -1,8 +1,16 @@
-# UPGRADING · v3.5.0
+# UPGRADING · v3.5.1
 
-本文件是**常青升级指南**：当前版本是 v3.5.0。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
+本文件是**常青升级指南**：当前版本是 v3.5.1。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
 [MIGRATION-v3.md](MIGRATION-v3.md)**；再往前的历史版本差异见 [MIGRATION-v2.md](MIGRATION-v2.md)。
 下文各节按版本从新到旧排列，历史小节保留其**当时**的版本号，不要拿它当当前版本。
+
+## 3.5.0 → 3.5.1
+
+覆盖 `tokens.css`、`components.css`、`nvui-api.js`、`tokens.json` 即可；这是代码质量收口 PATCH，**运行语义零变化**，既有调用 100% 兼容（token 113 / 48、组件类 84、顶层导出 29、`!important` 18、DOM 契约与持久化格式均不变）。
+
+- `nvui-api.js` 40 行超过 120 字符的行全部收口：`createPanel` 外 31 行拆分换行；`createPanel` 体内 9 行改走模块级轻量 helper（`panelTitleText` / `createPanelRoot` / `createPanelResizeGrip` / `createSheetHandle` / `swipeCloseFor` / `themeToggleHasInitial` / `notifyThemeChange` / `tabLabelText` / `sectionTitleNode`），函数体仍 ≤ 531 行冻结上限，行为不变。
+- 新增独立 ESLint 8 配置（`.eslintrc.cjs` + `npm run lint`）：`max-len` 120 仅约束发布与工程脚本、`no-var` / `no-console` 关闭（保留 ES5/UMD 与 CLI 输出约定），忽略 `test/archive/`、`test/probe/` 与模板镜像；**不接入 `verify:all` 硬门**。新增 `eslint` 为 devDependency，不影响 4 个发布资产。
+- 覆盖后用 `NVUI.selfCheck({ expect: '3.5.1' })` 核对版本；可运行 `npm run lint` 与完整门禁复验。
 
 ## 3.4.0 → 3.5.0
 

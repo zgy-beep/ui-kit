@@ -6,6 +6,17 @@
 - 新增组件 / 新增 token（不破坏既有 DOM 与取值）：小版本（2.x.0）
 - 重命名类 / token、删除 token、修改 DOM 契约：大版本（x.0.0）
 
+## v3.5.1（2026-12-30）· 代码质量收口（PATCH）
+
+工程与代码风格 PATCH：按 `code-reviewer` 报告落地第一批优化 —— 收口 `nvui-api.js` 全部 40 行 >120 字符长行，并新增独立 ESLint 配置；4 个运行资产仅长行换行与版本号变化，**运行语义零变化**；token（113 / 48）、组件类（84）、顶层导出（29）、`!important`（18）、持久化格式与兼容矩阵均不变。
+
+- **长行收口（40 → 0）**：`nvui-api.js` 中 31 行在 `createPanel` 外拆分换行；`createPanel` 体内 9 行改走模块级轻量 helper（`panelTitleText` / `createPanelRoot` / `createPanelResizeGrip` / `createSheetHandle` / `swipeCloseFor` / `themeToggleHasInitial` / `notifyThemeChange` / `tabLabelText` / `sectionTitleNode`），保持函数体行数不增（实测 530 行 ≤ 531 冻结上限），行为逐项等价。
+- **独立 ESLint 配置**：新增 `.eslintrc.cjs`（ESLint 8.57.1 进 devDependencies，不影响 4 个发布资产）与 `npm run lint`；`max-len` 120 仅以 error 约束 `nvui-api.js` / `scripts/**/*.js` / `st-extension-template/index.js`（忽略注释、字符串、模板字符串、正则与 URL），`no-var` 与 `no-console` 关闭以保留 ES5/UMD 运行时与 CLI/测试输出约定；忽略 `test/archive/`、`test/probe/` 与模板镜像 `st-extension-template/ui-kit/nvui-api.js`；**不接入 `verify:all` 硬门**。
+- **静态守护（390 → 392）**：`test/test-ui-kit.js` 更新 swipe opt-in 守卫以匹配 `createSheetHandle` / `swipeCloseFor` helper 形态（仍断言默认 `div[aria-hidden]`、仅 opt-in 渲染 `button` + `labels.swipeCloseLabel`），并新增 2 项：`nvui-api.js` 无 >120 字符长行；独立 ESLint 配置与 `lint` 脚本在位。
+- **文档**：README（头部 / CDN / `--nvui-kit-version` / §10.10 / §11.4 / §13 版本号与 `npm run lint` 说明）、AI-GUIDE（头部 / CDN / 提示词 / §6.2）、UPGRADING 新增 `3.5.0 → 3.5.1`、ROADMAP 流水表、`test/README.md` 脚本表。
+
+验证：`npm test` 392/0；`npm run lint` 0 error / 0 warning；`test:labels` 6/6；`test:swipeclose` 17/17；`verify:release --self-test` 18/18；`verify:all` 11/11（pack v3.5.1、浏览器全链含 `v340-swipe-close` 17 项）。
+
 ## v3.5.0（2026-12-30）· 手势关闭审查修复（MINOR）
 
 交互缺陷修复 + 1 个可选 label 键：修复 v3.4.0 手机抽屉下滑关闭审查发现的 2 个 P2（滑掉后立即重开残影、把手命中区仅 40×4px）与 P3（回弹后 600ms 误触窗吞点击、把手与关闭按钮可访问名称重复、`touch-action: none` 禁用双指缩放、多指第二指未取消手势、浏览器回归缺边界覆盖）。默认 `swipeToClose: false` 行为 100% 不变；token（113 / 48）、组件类（84）、顶层导出（29）、`!important`（18）、持久化格式与兼容矩阵均不变。

@@ -2538,8 +2538,10 @@ check('nvui-api: createPanel() 函数体不超过复杂度冻结上限（防单�
  * 这里冻结静态契约，防止后续改动悄悄变成默认行为或绕过窄屏 / reduced-motion 作用域。
  */
 const swipeDefaults = /createPanel:\s*Object\.freeze\(\{[\s\S]*?swipeToClose:\s*false[\s\S]*?\}\)/.test(apiSrc);
-const swipeOptIn = /opts\.swipeToClose === true \? el\('button', 'nvui-sheet-handle', \{ type: 'button', 'aria-label': labels\.swipeCloseLabel \}\) : el\('div', 'nvui-sheet-handle', \{ 'aria-hidden': 'true' \}\)/.test(apiSrc)
-    && /opts\.swipeToClose === true \? createSwipeClose\(/.test(apiSrc);
+const swipeOptIn = /function createSheetHandle\(opts, labels\) \{[\s\S]*?opts\.swipeToClose !== true[\s\S]*?el\('div', 'nvui-sheet-handle', \{ 'aria-hidden': 'true' \}\)[\s\S]*?el\('button', 'nvui-sheet-handle', \{ type: 'button', 'aria-label': labels\.swipeCloseLabel \}\)/.test(apiSrc)
+    && /var sheetHandle = createSheetHandle\(opts, labels\);/.test(apiSrc)
+    && /function swipeCloseFor\([\s\S]*?opts\.swipeToClose !== true[\s\S]*?createSwipeClose\(/.test(apiSrc)
+    && /var swipeClose = swipeCloseFor\(/.test(apiSrc);
 check('v3.4.0: swipeToClose 默认 false，把手 DOM 仅在 opt-in 时升级为 button（默认仍为 div[aria-hidden]）',
     swipeDefaults && swipeOptIn,
     `defaults=${swipeDefaults} optIn=${swipeOptIn}`);
@@ -2564,6 +2566,24 @@ const swipeThresholdsOk = /function createSwipeClose\(ctx\)/.test(apiSrc)
 check('v3.4.0/v3.5.0: 手势阈值与作用域常量化（96px / 32px + 0.45px/ms / 6px 轴锁 / 120ms 抑制 / <=600px / scrollTop<=0 / 重开重置）',
     swipeThresholdsOk,
     JSON.stringify({ dist: /DISTANCE = 96;/.test(apiSrc), flick: /FLICK_DISTANCE = 32;/.test(apiSrc), vel: /FLICK_VELOCITY = 0\.45;/.test(apiSrc), slop: /SLOP = 6;/.test(apiSrc), suppress: /SUPPRESS_MS = 120;/.test(apiSrc), reset: /if \(swipeClose\) swipeClose\.reset\(\);/.test(apiSrc) }));
+
+/* --- 9.9 v3.5.1 代码质量：nvui-api.js 长行收口 + 独立 ESLint 配置 --- */
+const apiLongLines = apiSrc.split('\n').map((l, i) => ({ line: i + 1, len: l.length }))
+    .filter((x) => x.len > 120);
+check('v3.5.1: nvui-api.js 全部行 ≤120 字符（不增 createPanel 行数，模块级 helper 收口）',
+    apiLongLines.length === 0,
+    apiLongLines.length ? JSON.stringify(apiLongLines.slice(0, 5)) : '');
+
+const eslintCfgPath = path.join(KIT, '.eslintrc.cjs');
+const eslintCfg = fs.existsSync(eslintCfgPath) ? readText(eslintCfgPath) : '';
+check('v3.5.1: 独立 ESLint 配置在位（lint 脚本 / max-len 120 / no-var off / no-console off / 忽略 archive·probe·模板镜像）',
+    !!(pkg.scripts && pkg.scripts.lint === 'eslint .')
+    && eslintCfg.includes("'no-var': 'off'")
+    && eslintCfg.includes("'no-console': 'off'")
+    && eslintCfg.includes("'max-len': ['error'")
+    && eslintCfg.includes('test/archive/') && eslintCfg.includes('test/probe/')
+    && eslintCfg.includes('st-extension-template/ui-kit/nvui-api.js'),
+    JSON.stringify({ lint: pkg.scripts && pkg.scripts.lint, cfg: eslintCfg.length }));
 
 // ==================== 10. ST 扩展模板自洽 ====================
 console.log('\n=== 10. ST 扩展模板自洽 ===');
