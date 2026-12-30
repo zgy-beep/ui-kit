@@ -1,8 +1,17 @@
-# UPGRADING · v3.3.2
+# UPGRADING · v3.4.0
 
-本文件是**常青升级指南**：当前版本是 v3.3.2。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
+本文件是**常青升级指南**：当前版本是 v3.4.0。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
 [MIGRATION-v3.md](MIGRATION-v3.md)**；再往前的历史版本差异见 [MIGRATION-v2.md](MIGRATION-v2.md)。
 下文各节按版本从新到旧排列，历史小节保留其**当时**的版本号，不要拿它当当前版本。
+
+## 3.3.2 → 3.4.0
+
+覆盖 `tokens.css`、`components.css`、`nvui-api.js`、`tokens.json` 即可；这是新增可选能力的 MINOR，**默认调用 100% 兼容**（`swipeToClose` 默认 `false`），token（113 / 48）、组件类（84）、顶层导出（29）、`!important`（18）、DOM 契约与持久化格式均不变。
+
+- 新增 `createPanel({ swipeToClose: true })`：为手机底部抽屉（≤600px、单指触摸）启用下滑关闭；默认 `false` 时把手仍是 `div[aria-hidden="true"]`，行为、样式与键盘焦点链零变化。想启用直接加参数，无需改 CSS / DOM。
+- 启用后把手渲染为可聚焦 `<button type="button" aria-label="关闭面板">`（`aria-label` 取 `labels.closePanelLabel`），Enter / Space / click 等价关闭；Esc 仍走既有全局单层调度。手势规则：6px 轴锁、下滑 ≥ 96px 或 ≥ 32px 且 ≥ 0.45px/ms 关闭、内容区 `scrollTop > 0` 不拦截、未达阈值回弹；拖动只写 `--nvui-swipe-y`，不写内联宽高。
+- 手写 DOM / 自实现下滑关闭的下游无需被迫迁移；README §12.11 给出同一套阈值、滚动冲突与键盘等价规则，可直接对齐。
+- 覆盖后用 `NVUI.selfCheck({ expect: '3.4.0' })` 核对版本；行为回归可跑 `npm run test:swipeclose`。
 
 ## 3.3.1 → 3.3.2
 

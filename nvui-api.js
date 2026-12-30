@@ -1,7 +1,7 @@
 /**
  * SillyTavern NVUI Kit · 可选运行时 API（零依赖）
  * ------------------------------------------------------------------
- * 版本：ui-kit v3.3.2（与 package.json / tokens.css / components.css 版本号保持一致）
+ * 版本：ui-kit v3.4.0（与 package.json / tokens.css / components.css 版本号保持一致）
  * 用途：给插件/其它软件一个「可调用的设计接口」——用函数创建符合本 Kit 规范的面板、
  *       标签页、折叠分组、开关行、输入行、进度条、吐司，自动带上布局标准、无障碍属性、
  *       动效降级与焦点管理，避免每个插件各写一套 DOM。
@@ -52,7 +52,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : this), function () {
     'use strict';
 
-    var VERSION = '3.3.2';
+    var VERSION = '3.4.0';
     var PANEL_CLASS = 'nvui-panel';
     var TOAST_LAYER_ID = 'nvui-api-toast-layer';
 
@@ -3501,6 +3501,218 @@
         };
     }
 
+    /* ---------------------- 手机底部抽屉下滑关闭（v3.4.0，opt-in） ---------------------- */
+    /*
+     * 只由 createPanel({ swipeToClose: true }) 启用；默认关闭，既有面板零行为变化。
+     * 规则（README §7.9 / AI-GUIDE 同步）：
+     *   - 仅 <=600px 底部抽屉布局 + 单指触摸；鼠标 / 多指 / 桌面不参与；
+     *   - 起点：把手、标题栏非交互区域，或内容区且最近滚动容器已在顶部（scrollTop <= 0）；
+     *     内容区已滚动（scrollTop > 0）不拦截，交还给原生滚动；
+     *   - 6px 轴锁：横向为主或向上滑动立即放弃；未锁定前不 preventDefault，轻触与滚动保持原生；
+     *   - 关闭判据：下滑距离 >= 96px，或下滑 >= 32px 且平均速度 >= 0.45px/ms；
+     *   - 未达阈值 / touchcancel：回弹（.is-swiping-snap；reduced-motion 由宿主 CSS 降级为无过渡）；
+     *   - 键盘等价：Esc 走既有全局调度；opt-in 时把手是 button，可 Tab 聚焦、Enter/Space 关闭；
+     *   - 视觉反馈：拖动中写 --nvui-swipe-y 并由 .is-swiping 应用 translateY，不写内联宽高/位置。
+     */
+    function createSwipeClose(ctx) {
+        var panel = ctx.panel;
+        var overlay = ctx.overlay;
+        var handle = ctx.handle;
+        var close = ctx.close;
+        var isDisposed = ctx.isDisposed || function () { return false; };
+        var DISTANCE = 96;
+        var FLICK_DISTANCE = 32;
+        var FLICK_VELOCITY = 0.45;
+        var SLOP = 6;
+        var INTERACTIVE = 'button, a[href], input, select, textarea, label, [contenteditable="true"], .nvui-resize';
+        var state = null;
+        var snapTimer = null;
+        var closeTimer = null;
+        var suppressTimer = null;
+        var suppressClick = false;
+
+        panel.classList.add('is-swipe-close');
+
+        function isDrawer() {
+            if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+            try { return window.matchMedia('(max-width: 600px)').matches; } catch (err) { return false; }
+        }
+
+        function findTouch(list, id) {
+            if (!list) return null;
+            for (var i = 0; i < list.length; i++) {
+                if (list[i].identifier === id) return list[i];
+            }
+            return null;
+        }
+
+        function scrollableAncestor(node) {
+            var el = node;
+            while (el && el !== panel && el.nodeType === 1) {
+                if (el.scrollHeight > el.clientHeight + 1 && typeof window !== 'undefined') {
+                    var cs = window.getComputedStyle(el);
+                    if (/(auto|scroll)/.test(cs.overflowY || '')) return el;
+                }
+                el = el.parentElement;
+            }
+            return null;
+        }
+
+        function clearStyle() {
+            clearTimeout(snapTimer); snapTimer = null;
+            clearTimeout(closeTimer); closeTimer = null;
+            panel.classList.remove('is-swiping', 'is-swiping-snap');
+            panel.style.removeProperty('--nvui-swipe-y');
+        }
+
+        function armSuppressClick() {
+            suppressClick = true;
+            clearTimeout(suppressTimer);
+            suppressTimer = setTimeout(function () { suppressClick = false; suppressTimer = null; }, 600);
+        }
+
+        function snapBack() {
+            panel.classList.remove('is-swiping');
+            panel.classList.add('is-swiping-snap');
+            panel.style.setProperty('--nvui-swipe-y', '0px');
+            clearTimeout(snapTimer);
+            snapTimer = setTimeout(function () {
+                snapTimer = null;
+                panel.classList.remove('is-swiping-snap');
+                panel.style.removeProperty('--nvui-swipe-y');
+            }, 360);
+        }
+
+        function finishClose() {
+            clearTimeout(closeTimer);
+            closeTimer = setTimeout(function () {
+                closeTimer = null;
+                panel.classList.remove('is-swiping', 'is-swiping-snap');
+                panel.style.removeProperty('--nvui-swipe-y');
+            }, 360);
+            try { close(); } catch (err) { clearStyle(); }
+        }
+
+        function cancelGesture() {
+            var wasLocked = !!(state && state.locked);
+            state = null;
+            if (wasLocked) snapBack();
+        }
+
+        function onTouchStart(event) {
+            if (isDisposed() || !isDrawer()) return;
+            if (!overlay || overlay.hidden || overlay.classList.contains('is-closing')) return;
+            if (event.touches && event.touches.length !== 1) { clearStyle(); state = null; return; }
+            clearStyle();
+            var touch = event.touches && event.touches[0];
+            var target = event.target;
+            if (!touch || !target || !target.closest) return;
+            var onHandle = !!(handle && (target === handle || handle.contains(target)));
+            var header = target.closest('.nvui-panel-header');
+            var interactive = target.closest(INTERACTIVE);
+            if (!onHandle && interactive) return;
+            var source = 'handle';
+            var scrollEl = null;
+            if (!onHandle) {
+                if (header) {
+                    source = 'header';
+                } else if (target.closest('.nvui-panel-body')) {
+                    source = 'content';
+                    scrollEl = scrollableAncestor(target);
+                    if (scrollEl && scrollEl.scrollTop > 0) return;
+                } else {
+                    return;
+                }
+            }
+            state = {
+                id: touch.identifier,
+                startX: touch.clientX, startY: touch.clientY,
+                startT: Date.now(),
+                source: source, scrollEl: scrollEl, locked: false,
+            };
+        }
+
+        function onTouchMove(event) {
+            if (!state) return;
+            if (isDisposed() || !overlay || overlay.hidden || overlay.classList.contains('is-closing')) {
+                clearStyle(); state = null; return;
+            }
+            if (event.touches && event.touches.length > 1) { cancelGesture(); return; }
+            var touch = findTouch(event.touches, state.id);
+            if (!touch) { cancelGesture(); return; }
+            var dx = touch.clientX - state.startX;
+            var dy = touch.clientY - state.startY;
+            if (!state.locked) {
+                if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return;
+                if (!isDrawer() || Math.abs(dx) > Math.abs(dy) || dy <= 0) { state = null; return; }
+                if (state.source === 'content' && state.scrollEl && state.scrollEl.scrollTop > 0) { state = null; return; }
+                state.locked = true;
+                panel.classList.remove('is-swiping-snap');
+                panel.classList.add('is-swiping');
+                armSuppressClick();
+            }
+            if (event.cancelable) event.preventDefault();
+            var max = panel.offsetHeight || 600;
+            var offset = Math.max(0, Math.min(dy, max));
+            panel.style.setProperty('--nvui-swipe-y', offset.toFixed(1) + 'px');
+        }
+
+        function onTouchEnd(event) {
+            if (!state) return;
+            var st = state;
+            var locked = st.locked;
+            var touch = findTouch(event.changedTouches, st.id);
+            var endY = touch ? touch.clientY : st.startY;
+            state = null;
+            if (!locked) return;
+            if (event.cancelable) event.preventDefault();
+            var dy = Math.max(0, endY - st.startY);
+            var dt = Math.max(1, Date.now() - st.startT);
+            var velocity = dy / dt;
+            var shouldClose = dy >= DISTANCE || (dy >= FLICK_DISTANCE && velocity >= FLICK_VELOCITY);
+            if (shouldClose) finishClose();
+            else snapBack();
+        }
+
+        function onTouchCancel() {
+            if (!state) return;
+            var locked = !!state.locked;
+            state = null;
+            if (locked) snapBack();
+        }
+
+        function onHandleClick(event) {
+            if (suppressClick) {
+                suppressClick = false;
+                if (event) { event.preventDefault(); event.stopPropagation(); }
+                return;
+            }
+            if (isDisposed()) return;
+            try { close(); } catch (err) { /* 关闭失败不影响后续点击 */ }
+        }
+
+        var touchStartOpts = { passive: true };
+        var touchMoveOpts = { passive: false };
+        on(panel, 'touchstart', onTouchStart, touchStartOpts);
+        on(panel, 'touchmove', onTouchMove, touchMoveOpts);
+        on(panel, 'touchend', onTouchEnd, touchMoveOpts);
+        on(panel, 'touchcancel', onTouchCancel, touchStartOpts);
+        if (handle) on(handle, 'click', onHandleClick);
+
+        return {
+            dispose: function () {
+                clearTimeout(suppressTimer); suppressTimer = null;
+                clearStyle();
+                state = null;
+                off(panel, 'touchstart', onTouchStart, touchStartOpts);
+                off(panel, 'touchmove', onTouchMove, touchMoveOpts);
+                off(panel, 'touchend', onTouchEnd, touchMoveOpts);
+                off(panel, 'touchcancel', onTouchCancel, touchStartOpts);
+                if (handle) off(handle, 'click', onHandleClick);
+            },
+        };
+    }
+
     /* 面板密度只接受 comfortable / compact；返回直接拼接到 .nvui-panel 的状态类。 */
     function panelDensityClass(options) {
         var density = options.density;
@@ -3602,10 +3814,10 @@
                 writePanelSize(panel, initClamp.styleWidth, null);
             }
         }
-
-        /* 手机拖拽把手（纯视觉） */
-        panel.appendChild(el('div', 'nvui-sheet-handle', { 'aria-hidden': 'true' }));
-
+        /* 手机拖拽把手：默认纯视觉；swipeToClose 时升级为可聚焦按钮（键盘 / 点击等价） */
+        var sheetHandle = opts.swipeToClose === true ? el('button', 'nvui-sheet-handle', { type: 'button', 'aria-label': labels.closePanelLabel }) : el('div', 'nvui-sheet-handle', { 'aria-hidden': 'true' });
+        panel.appendChild(sheetHandle);
+        var swipeClose = opts.swipeToClose === true ? createSwipeClose({ panel: panel, overlay: overlay, handle: sheetHandle, close: closePanel, isDisposed: function () { return disposed; } }) : null;
         /* 标题栏 */
         var header = el('div', 'nvui-panel-header');
         var title = el('b', 'nvui-panel-title', { id: id + '-title', text: opts.title || labels.panelFallbackTitle });
@@ -3971,7 +4183,7 @@
             }
             opener = null;
             acc.unbindAll();
-            scrollFade.dispose(); if (resizeGrip) resizeGrip.dispose();
+            scrollFade.dispose(); if (resizeGrip) resizeGrip.dispose(); if (swipeClose) swipeClose.dispose();
             if (typeof opts.destroy === 'function') opts.destroy();
         }
 
@@ -4169,6 +4381,7 @@
             id: 'nvui-panel', title: '面板', version: null, tabs: Object.freeze([]), active: null,
             actions: Object.freeze([]), footer: null, mount: null, persist: false, width: null,
             themeToggle: false, update: null, glass: 'auto', density: 'comfortable', labels: null,
+            swipeToClose: false,
         }),
         showToast: Object.freeze({
             message: '', type: null, icon: 'fa-solid fa-circle-info', duration: 3200, dismissible: true, labels: null,

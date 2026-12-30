@@ -6,6 +6,21 @@
 - 新增组件 / 新增 token（不破坏既有 DOM 与取值）：小版本（2.x.0）
 - 重命名类 / token、删除 token、修改 DOM 契约：大版本（x.0.0）
 
+## v3.4.0（2026-12-30）· 手机底部抽屉下滑关闭（MINOR）
+
+交互 MINOR：新增 opt-in 的 `createPanel({ swipeToClose: true })`，为手机底部抽屉提供下滑 / 快速轻扫关闭与键盘等价；默认 `false` 时既有面板的 DOM、样式、焦点链与行为 100% 不变。token（113 / 48）、组件类（84）、顶层导出（29）、`!important`（18）、持久化格式与兼容矩阵均不变。
+
+- **opt-in 手势控制器**：`nvui-api.js` 新增 `createSwipeClose(ctx)`（独立 factory，`createPanel` 只加两行接线，函数体仍 ≤ 531 行复杂度冻结上限）。仅 `(max-width: 600px)` 抽屉布局 + 单指触摸生效；鼠标、多指、桌面（>600px）不参与。
+- **手势规则**：6px 轴锁（横向为主或向上立即放弃，锁定前不 `preventDefault`）；下滑 ≥ 96px 或 ≥ 32px 且平均速度 ≥ 0.45px/ms 关闭；未达阈值 / `touchcancel` 回弹（`.is-swiping-snap` 过渡回 0，约 360ms 后清理）；起手落在交互元素（`button / a / input / select / textarea / label / [contenteditable] / .nvui-resize`）不拦截。
+- **滚动冲突**：起手在内容区时，最近滚动容器 `scrollTop > 0` 交还原生滚动，不进入拖动态；`scrollTop = 0` 才可下滑关闭。把手与标题栏在 opt-in 且 ≤600px 时 `touch-action: none`。
+- **视觉反馈**：拖动中面板加 `.is-swiping` 并只写 `--nvui-swipe-y`（CSS `translateY`），不写内联宽高 / 位置；`--nvui-swipe-y` 登记为 JS 运行时几何变量（`test/test-ui-kit.js` 白名单，不进 `tokens.css` / `tokens.json`）。
+- **键盘 / 指针等价**：`swipeToClose: true` 时把手从 `div.nvui-sheet-handle[aria-hidden]` 升级为 `<button type="button" aria-label="{labels.closePanelLabel}">`，可 Tab 聚焦、Enter / Space / 原生 click 关闭（拖动结束后 600ms 抑制误触 click）；Esc 仍走全局单层调度（多面板只关最上层）。默认 `false` 时把手仍是 `div[aria-hidden="true"]`。
+- **降级**：新增 `.nvui-panel.is-swiping-snap` 过渡已纳入 `@media (prefers-reduced-motion: reduce)` 的精确点名列表（加入 `.nvui-panel`，`!important` 预算不变仍 18）；`destroy()` 与关闭流程清理触摸监听、定时器与内联 `--nvui-swipe-y`。
+- **文档与演示**：README 新增 §12.11（设计决议 / 阈值表 / 示例 / 回归入口），§12.3 / §12.4 / §12.9 / §13.1 更新把手语义与 `swipeToClose` 选项、`NVUI.defaults.createPanel` 补 `swipeToClose=false`；AI-GUIDE API 速查与 opt-in 说明；UPGRADING 新增 `3.3.2 → 3.4.0`；`preview.html` 第 19 节 API 面板与代码示例启用 `swipeToClose: true`；ROADMAP / TEST_INFRA §2.5 / test/README 同步。
+- **静态契约**：`test/test-ui-kit.js` 新增 3 项守护：默认 `false` 且把手 DOM 仅 opt-in 升级为 button；`.is-swiping` / `.is-swiping-snap` / 窄屏 `touch-action: none` 作用域与 `--nvui-swipe-y`；阈值与作用域常量（96 / 32 / 0.45 / 6 / ≤600px / `scrollTop <= 0`）。
+
+验证：`npm test` 390/0；`test:swipeclose` 12/12；`verify:release --self-test` 18/18；`test:visual` 9/9；`visual:self` 7/7；`verify:all` 11/11（pack v3.4.0、浏览器全链含新增 `v340-swipe-close`）。
+
 ## v3.3.2（2026-12-30）· ST 1.20.2 宿主实机回归（PATCH）
 
 测试与工程脚本 PATCH：补齐 SillyTavern 1.20.2 真实宿主实机回归，并让宿主 / e2e 测试对首次启动弹窗、Fast UI 与第三方扩展鲁棒；4 个运行资产仅版本号变化，运行语义零变化；token（113 / 48）、组件类、`!important`（18）、顶层导出（29）、DOM 与持久化格式均不变。

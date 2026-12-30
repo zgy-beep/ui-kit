@@ -1,6 +1,6 @@
 # AI 协作设计指南 · 用 SillyTavern NVUI Kit 规范设计面板
 
-> 版本：**v3.3.2** · 适用对象：SillyTavern 插件开发者、其它软件项目、以及被要求「按规范生成/修改界面」的 AI 编码助手。
+> 版本：**v3.4.0** · 适用对象：SillyTavern 插件开发者、其它软件项目、以及被要求「按规范生成/修改界面」的 AI 编码助手。
 > 配套文件：[tokens.css](tokens.css)（设计令牌）、[components.css](components.css)（组件样式）、[README.md](README.md)（完整规范）、[nvui-api.js](nvui-api.js)（零依赖运行时 API）、[tokens.json](tokens.json)（令牌机器可读镜像）、[test/test-ui-kit.js](test/test-ui-kit.js)（规范守护测试）、[test/test-layout-standard.js](test/test-layout-standard.js)（组件大小与间距标准守护）。
 
 本文档回答两个问题：
@@ -122,7 +122,7 @@ var panel = NVUI.createPanel({
 - `destroy`：面板销毁时的清理回调（解绑业务监听、清理定时器）。
 - 面板需彻底移除时调用 `panel.destroy()`：移除 DOM、注销全局 Esc 监听、触发 `destroy` 回调。
 
-> **单文件 / 酒馆助手脚本提示**：若是单文件用户脚本（不能拷贝本地文件夹），可通过 CDN 动态加载样式与 JS API（`https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.3.2/nvui-api.js`，完整配方见 `README.md` §2.1.3），然后同样使用 `NVUI.createPanel` 生成。令牌、样式与运行时应锁定同一个 `v3.3.0` tag。
+> **单文件 / 酒馆助手脚本提示**：若是单文件用户脚本（不能拷贝本地文件夹），可通过 CDN 动态加载样式与 JS API（`https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.4.0/nvui-api.js`，完整配方见 `README.md` §2.1.3），然后同样使用 `NVUI.createPanel` 生成。令牌、样式与运行时应锁定同一个 `v3.4.0` tag。
 
 > **ST 扩展直接开箱用**：`st-extension-template/` 是一份已在本机真实 ST 宿主验证过的扩展骨架
 > （`manifest.json` / `index.js` / `style.css` + `ui-kit/`）。复制到
@@ -362,7 +362,7 @@ async function checkGitHubRelease() {
     'use strict';
 
     // 1. 动态载入 Flat Glass 样式与运行时（国内高速 CDN）
-    const CDN_BASE = 'https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.3.2';
+    const CDN_BASE = 'https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.4.0';
     const appendCss = (href) => {
         const link = document.createElement('link');
         link.rel = 'stylesheet'; link.href = href;
@@ -487,7 +487,7 @@ async function checkGitHubRelease() {
 ### 4.2 审查/修改现有界面
 
 ```text
-请按「SillyTavern NVUI Kit v3.3.2」规范审查下面的插件界面代码：
+请按「SillyTavern NVUI Kit v3.4.0」规范审查下面的插件界面代码：
 - 列出违反项（类名/token/宿主红线/a11y/动效降级/布局标准），按 README 章节标注依据；
 - 给出最小 diff 修复（不要整体重写），保持既有功能；
 - 特别检查：是否用了 showModal/裸 fixed、是否双导航/双滚动层、是否有硬编码颜色或 emoji、折叠展开是否改变面板外框、标签页是否重建 DOM；
@@ -497,7 +497,7 @@ async function checkGitHubRelease() {
 ### 4.3 迁移其它软件
 
 ```text
-把项目 X 的界面迁移到 SillyTavern NVUI Kit v3.3.2：
+把项目 X 的界面迁移到 SillyTavern NVUI Kit v3.4.0：
 - 复制 tokens.css / components.css / nvui-api.js / tokens.json；
 - 将品牌色映射到 --nvui-accent*（只改 token，不改组件规则）；
 - 按「面板布局标准」重组设置页（电脑居中 / 手机底部抽屉）；
@@ -511,7 +511,7 @@ async function checkGitHubRelease() {
 
 | API | 说明 |
 | :--- | :--- |
-| `NVUI.version` | Kit/API 版本（3.3.2） |
+| `NVUI.version` | Kit/API 版本（3.4.0） |
 | `NVUI.getToken(name)` | 读取当前作用域的设计令牌值 |
 | `NVUI.setTheme('light'|'dark'|'auto', { solid })` | 切换浅色 / 深色 / **跟随系统**（v2.9.0）与实心扁平模式（只切类名）。`'auto'` = `prefers-color-scheme` 或宿主已有的 `.nvui-theme-light` 任一为浅即浅色，系统变更同帧生效；显式 light/dark 会摘掉 auto 监听 |
 | `NVUI.selfCheck({ expect })` | 运行时自检：版本 / CSS / 玻璃 / 载体 z / 宿主模态 / issues |
@@ -532,7 +532,7 @@ async function checkGitHubRelease() {
 | `NVUI.progress({ value, variant, indeterminate })` | 进度条（返回元素带 `setValue`） |
 | `persist.size: 'width-only'` | v2.9.0（GH-#18 B3）尺寸持久化第三态：只记宽，`height` 恒 `null`、最大化不记；`true` / `false` 行为不变。非法字符串按 `true` 处理并告警 |
 | `panel.getLayoutState()` / `panel.setLayoutState(state, { silent })` | v2.9.0（GH-#18 B1）布局状态读写：get 返回 `{ version: 2, size: { w, h, mode }, tab, accordion }` 游离副本（无 `timestamp`，v3.0.0 起为 v2 形状），set 只写内存 + 一次落盘（不切换当前视图）；`silent: true` 不写存储；`persist` 关掉的维度强制 `null`。set 接受 v1 / v2 两种入参 |
-| `NVUI.createPanel(options)` | 完整面板（见 §2.2），支持 persist/themeToggle/onThemeChange/update/width/**glass**/**labels** 等，返回 `{ open, close, destroy, setTab, syncIndicator, addSwitch, addInput, addAccordion, addProgress, addNode, addSectionTitle, showUpdate, trackAccordion, adoptAccordions, clearLayoutState, getLayoutState, setLayoutState, setSize, setMaximized, setGlassMode, getGlassState }` |
+| `NVUI.createPanel(options)` | 完整面板（见 §2.2），支持 persist/themeToggle/onThemeChange/update/width/**glass**/**labels**/**swipeToClose**（v3.4.0，默认 false）等，返回 `{ open, close, destroy, setTab, syncIndicator, addSwitch, addInput, addAccordion, addProgress, addNode, addSectionTitle, showUpdate, trackAccordion, adoptAccordions, clearLayoutState, getLayoutState, setLayoutState, setSize, setMaximized, setGlassMode, getGlassState }` |
 | `panel.trackAccordion(node, id?, options?)` | 接管 `innerHTML` 注入的**单个** `.nvui-acc`（v2.6.0，GitHub #11）。默认**不**绑点击，`{ bind: true }` 才由 kit 提供开合；返回实际 id，幂等；键按**原始字符串**保存（中文 / 非 ASCII 不折叠，`__proto__` 等特殊键安全）；显式 / DOM / data 键被活动节点占用时告警并返回 `null`（自动键才追加序号）；非 `.nvui-acc` / 跨面板返回 `null` |
 | `panel.adoptAccordions(root, options?)` | 批量接管容器内 `.nvui-acc`（含 root 自身），返回本次新增数量；重复调用返回 `0`；拒绝 `document` / `body` |
 | `NVUI.showToast({ message, type, duration, icon, labels })` | 吐司通知（自动建独立载体、自动清理；`labels` 可配置 `toastLayerLabel` / `closeToastLabel`） |
@@ -540,6 +540,8 @@ async function checkGitHubRelease() {
 > API 是**可选**的：不用 JS 时，手写 DOM + CSS 同样有效；API 只是把布局标准与无障碍细节固化成可复用函数。
 
 > **玻璃内关闭态开关（v3.3.0）**：承诺 AA 的玻璃容器（`.nvui-modal` / `.nvui-floating` / `.nvui-tooltip` / `.nvui-toast` / `.nvui-glass`）内，`kit` 自动把关闭态开关轨道切到 `--nvui-switch-off-bg-on-glass`（深 `rgba(255, 255, 255, 0.42)` / 浅 `rgba(15, 23, 42, 0.62)`）并把深色关闭态滑钮提亮为 `--nvui-knob`，最坏宿主下轨道对玻璃底与滑钮对轨道均 ≥ 3:1。`.nvui-panel` 面板态的透明配方属视觉优先档，不在此增强；需要严格对比用 `.nvui-solid` 或减少透明度。自己写颜色时不要绕开该 token。
+
+> **手机抽屉下滑关闭（v3.4.0，opt-in）**：`createPanel({ swipeToClose: true })`（默认 `false`）在 ≤600px 单指触摸时启用下滑 / 快速轻扫关闭：6px 轴锁、下滑 ≥ 96px 或 ≥ 32px 且 ≥ 0.45px/ms 关闭、内容区 `scrollTop > 0` 不拦截、未达阈值回弹；把手由 `div[aria-hidden]` 升级为可聚焦 `<button>`（Enter / Space / click 关闭），Esc 仍走全局单层调度。拖动只写 `--nvui-swipe-y`，不写内联宽高；细节与完整规则见 README §12.11。默认 `false` 时既有面板 DOM / 样式 / 焦点链零变化。
 
 > **可配置 ARIA / 内置文案（v3.2.0）**：`createPanel({ labels })` / `showToast({ labels })` / `NVUI.config.labels`（优先级从左到右）可覆盖 18 个 ARIA 与内置文案，键名如 `closePanelLabel`、`themeToDarkLabel`、`tabsLabel`；模板占位符 `{title}` / `{w}` / `{h}` / `{version}` 由 kit 替换。默认中文逐字节不变，非空字符串才生效，非法值回退。完整键表与英文示例见 README §13.1「可配置 ARIA / 内置文案」。
 
@@ -557,7 +559,8 @@ async function checkGitHubRelease() {
 
 ### 6.2 历史版本与兼容基准
 
-- 当前：**v3.3.2**（PATCH：ST 1.20.2 宿主实机回归 —— `test:host` 35/35 + 19/19（Fast UI 回退与玻璃两分支各 35/35）、`test:e2e --require-host` 58/58 / 0 skipped；新增 `test/host/host-ready.js` 清理宿主首次启动弹窗，`smoke-panel` 按 `body.no-blur` 分支断言，`smoke-deep` 失败退出码 1，e2e 新增 `--require-host`；4 资产运行语义与 tokens 113 / 48 不变）。
+- 当前：**v3.4.0**（MINOR：手机底部抽屉下滑关闭 —— 新增 `createPanel({ swipeToClose: true })`（默认 `false`），把手升级为可聚焦 `<button>` 提供 Enter / Space / click / Esc 等价关闭；阈值 96px 或 32px + 0.45px/ms、6px 轴锁、≤600px 单指触摸、`scrollTop > 0` 不拦截；新增 `v340-swipe-close.spec.js` 12 项浏览器断言与 3 项静态契约；tokens 113 / 48、组件类 84、顶层导出 29、`!important` 18 不变）。
+- 上一版：**v3.3.2**（PATCH：ST 1.20.2 宿主实机回归 —— `test:host` 35/35 + 19/19（Fast UI 回退与玻璃两分支各 35/35）、`test:e2e --require-host` 58/58 / 0 skipped；新增 `test/host/host-ready.js` 清理宿主首次启动弹窗，`smoke-panel` 按 `body.no-blur` 分支断言，`smoke-deep` 失败退出码 1，e2e 新增 `--require-host`；4 资产运行语义与 tokens 113 / 48 不变）。
 - 上一版：**v3.3.1**（PATCH：四态视觉回归冒烟 —— 新增 `test/visual.spec.js`（6 场景 dark / light / solid / glass、9 项断言）与入库基线 `test/visual-baseline.json`，提供 `test:visual` / `visual:update` / `visual:self`；4 资产运行语义与 tokens 113 / 48 不变）。
 - 上一版：**v3.3.0**（MINOR：AUDIT 无障碍残余收敛 —— 新增 `--nvui-switch-off-bg-on-glass`（深 0.42 / 浅 0.62），承诺 AA 的玻璃容器内关闭态开关轨道对玻璃底 ≥3:1、深色滑钮提亮—滑钮对轨道 ≥3:1；面板态明确归视觉优先档不增强；补焦点环整数与能力降级源顺序断言；tokens 112 → 113 / 浅色 47 → 48，顶层导出 29 与 `!important` 18 不变；新增 `v330-switch-glass.spec.js` 6 项浏览器断言）。
 - 上一版：**v3.2.0**（MINOR：可配置 ARIA / 内置文案 —— `createPanel({ labels })` / `showToast({ labels })` / `NVUI.config.labels` 可覆盖 18 个文案键，默认中文逐字节不变；新增 `test-labels.js` 6 项 Node 单测与 `v320-labels.spec.js` 6 项浏览器断言；tokens 112 / 顶层导出 29 不变）。

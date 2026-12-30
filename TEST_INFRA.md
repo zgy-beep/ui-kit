@@ -87,6 +87,24 @@ npm run visual:self      # 纯 Node 反向自检（不启动 Chrome）
 
 ---
 
+### 2.5 Mobile Sheet Swipe-Close (v3.4.0)
+
+`test/v340-swipe-close.spec.js` 覆盖 `createPanel({ swipeToClose: true })` 的手机底部抽屉手势关闭与键盘等价，并验证默认 `false` 时行为零变化。零第三方依赖（复用 `scripts/resolve-browser.js`），通过 CDP `Input.dispatchTouchEvent` 派发真实触摸事件（500×860、`hasTouch: true`；桌面场景 1280×860）。
+
+```bash
+npm run test:swipeclose   # 12 项断言（已接入 test:browser 链末尾）
+```
+
+- **S1 / S9 默认与作用域**：默认把手仍是 `div[aria-hidden="true"]`、面板不带 `.is-swipe-close`、触摸不关闭且 `NVUI.defaults.createPanel.swipeToClose === false`；桌面 1280px 下 opt-in 也不触发（仅 ≤600px 抽屉）。
+- **S2 / S11 键盘等价**：opt-in 把手为 `button`（`aria-label` 取 `closePanelLabel`、可聚焦），Enter / Space / click 均等价关闭；Esc 仍走全局单层调度，只关最上层的手势面板。
+- **S3 / S4 关闭阈值**：手柄缓慢下滑 140px（≥ 96px）关闭，拖动中 `.is-swiping` 且 `--nvui-swipe-y` > 0；标题栏快速轻扫 88px（< 96px、≥ 32px 且 ≥ 0.45px/ms）走速度判据关闭。
+- **S5 / S6 回弹与轴锁**：44px 慢速下滑松手进入 `.is-swiping-snap`（`--nvui-swipe-y: 0px`）并保持打开，约 360ms 后清理；横向为主 / 向上滑动立即放弃，不进入拖动态。
+- **S7 / S8 / S10 滚动冲突与交互元素**：内容区 `scrollTop = 60` 时下滑不拦截（无 `.is-swiping`，原生滚动把 `scrollTop` 滚回 0）；`scrollTop = 0` 时可关闭；起手落在按钮上不触发。
+- **S12**：全程 0 pageerror / 0 console error。
+- **静态契约**：`test/test-ui-kit.js` 另断言 `swipeToClose` 默认 `false`、按钮把手仅 opt-in 渲染、`.is-swiping` / `.is-swiping-snap` / 窄屏 `touch-action: none` 作用域与阈值常量；`--nvui-swipe-y` 已登记为 JS 运行时几何变量（不进 `tokens.css` / `tokens.json`）。
+
+---
+
 ## 3. Feature Inventory Coverage Matrix
 
 | Feature ID | Feature Name | Requirement Ref | Target Milestone | Tier 1 Tests | Tier 2 Tests | Tier 3 Tests | Tier 4 Scenarios |
