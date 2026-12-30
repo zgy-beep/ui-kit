@@ -29,6 +29,7 @@
 
 | 版本 | 日期 | 类型 | 内容一句话 | 出口数据 |
 | :--- | :--- | :--- | :--- | :--- |
+| v3.1.7 | 2026-12-30 | PATCH | 发布门禁与文档对齐：`verify:release` 增加 AI-GUIDE 头部 / UPGRADING 当前版本 / package-lock 两处 / preview 徽标校验与 18 项反向自检；修正 README resize 尺寸载体、探针路径与令牌数 | `npm test` 376/0；`verify:release --self-test` 18/18；`verify:all` 11/11（pack v3.1.7） |
 | v3.1.6 | 2026-12-30 | PATCH | CI 浏览器段落地：GitHub Actions `browser` job 安装 Chromium 并跑完整 `verify:all`（浏览器 / 压力 / e2e / 性能基线，禁止静默 SKIP） | `npm test` 374/0；`verify:release --self-test` 通过；`verify:all` 11/11；CI 配置静态校验 |
 | v3.1.5 | 2026-12-30 | PATCH | 低端设备 / 软件合成环境玻璃与动效降级实测收口：README §13.6 数据与降级建议、`test/probe/perf-lowend-frames.js` 复现探针（4 资产零变化） | `npm test` 374/0；`verify:release --self-test` 通过；probe 三环境 × 五场景采样完成；pack/verify:all 11/11 |
 | v3.1.4 | 2026-12-30 | PATCH | 性能热路径优化：宿主模态观察器合并扫描、玻璃就绪缓存；新增 `test:perf` 性能基线/体积预算门禁与 `v314-hotpath` 行为回归；`verify:all` 增至 11 步 | `npm test` 374/0 + 布局规范 10/10；`verify:all` 11/11（含 `test:perf` 7/7、`v314-hotpath` 4/4、pack v3.1.4）；`tokens:check` 112；体积 gzip 59.6/23.9/7.0 KB |

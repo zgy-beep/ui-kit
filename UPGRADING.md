@@ -1,8 +1,16 @@
-# UPGRADING · v3.1.6
+# UPGRADING · v3.1.7
 
-本文件是**常青升级指南**：当前版本是 v3.1.6。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
+本文件是**常青升级指南**：当前版本是 v3.1.7。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
 [MIGRATION-v3.md](MIGRATION-v3.md)**；再往前的历史版本差异见 [MIGRATION-v2.md](MIGRATION-v2.md)。
 下文各节按版本从新到旧排列，历史小节保留其**当时**的版本号，不要拿它当当前版本。
+
+## 3.1.6 → 3.1.7
+
+4 个运行资产除版本号与一处注释外无任何变化，覆盖即可；无需改业务代码。
+
+- 本版补齐发布门禁：`npm run verify:release -- --self-test` 现在同时校验 AI-GUIDE 头部、UPGRADING 当前版本、`package-lock.json` 两处 `version` 与 `preview.html` 徽标，并做 18 项反向自检。
+- 文档修正：调尺寸手柄已写 CSS 变量 `--nvui-panel-w` / `--nvui-panel-h`（不再写内联 px）；性能探针路径统一为 `test/probe/`；`verify:all` 第 11 步与令牌数 112 对齐。
+- 覆盖后用 `NVUI.selfCheck({ expect: '3.1.7' })` 核对版本。
 
 ## 3.1.5 → 3.1.6
 

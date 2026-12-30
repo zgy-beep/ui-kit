@@ -1,7 +1,7 @@
 /**
  * SillyTavern NVUI Kit · 可选运行时 API（零依赖）
  * ------------------------------------------------------------------
- * 版本：ui-kit v3.1.6（与 package.json / tokens.css / components.css 版本号保持一致）
+ * 版本：ui-kit v3.1.7（与 package.json / tokens.css / components.css 版本号保持一致）
  * 用途：给插件/其它软件一个「可调用的设计接口」——用函数创建符合本 Kit 规范的面板、
  *       标签页、折叠分组、开关行、输入行、进度条、吐司，自动带上布局标准、无障碍属性、
  *       动效降级与焦点管理，避免每个插件各写一套 DOM。
@@ -52,7 +52,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : this), function () {
     'use strict';
 
-    var VERSION = '3.1.6';
+    var VERSION = '3.1.7';
     var PANEL_CLASS = 'nvui-panel';
     var TOAST_LAYER_ID = 'nvui-api-toast-layer';
 
@@ -3317,8 +3317,9 @@
      *   - 语义：role="separator" + aria-orientation + aria-valuenow / aria-valuemin /
      *     aria-valuemax / aria-valuetext；焦点环走 --nvui-focus-ring-*，不自写像素。
      *
-     * 所有写入都是「先落内联 px，再交回 persist.applyClamping()」：
-     * 因此视口钳制、移动端清空内联尺寸、尺寸持久化（含 width-only）全部沿用原语义，
+     * 所有写入都走「persist.setSize() 落目标尺寸 → applyClamping() 渲染 CSS 变量」：
+     * v3.0.0 起尺寸载体是 --nvui-panel-w / --nvui-panel-h，不再写内联 px；
+     * 因此视口钳制、移动端清空、尺寸持久化（含 width-only）全部沿用原语义，
      * 手柄自己不做任何边界计算，也不直接写存储。
      */
     function createResizeGrip(ctx) {

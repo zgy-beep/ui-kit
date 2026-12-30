@@ -6,6 +6,17 @@
 - 新增组件 / 新增 token（不破坏既有 DOM 与取值）：小版本（2.x.0）
 - 重命名类 / token、删除 token、修改 DOM 契约：大版本（x.0.0）
 
+## v3.1.7（2026-12-30）· 文档纠偏与发布门禁补强（PATCH）
+
+文档 / 测试 / 发布脚本 PATCH：4 个运行资产仅版本号与一处注释变化，运行语义零变化；token 数量（112 / 47）、组件类、`!important`（18）、顶层导出（29）、DOM 结构、持久化格式、视觉与兼容矩阵均不变。
+
+- **发布门禁补强**：`scripts/verify-release.js` 抽出纯函数 `checkVersionSources(src, version)`，在原有 10 处声明之外新增 AI-GUIDE 头部版本、UPGRADING 标题与「当前版本是 vX.Y.Z」、`package-lock.json` 顶层与 `packages[""]` 两处 `version`、`preview.html` 徽标 `>vX.Y.Z<` 校验；`--self-test` 从只测时间线扩为 **18 项**反向验证（基线 0 失败 + 14 项版本源逐项写错必红 + 3 项时间线用例）。
+- **静态断言**：`test/test-ui-kit.js` 新增 2 项断言（调用 `runSelfTest()` 与独立构造的反向用例），`npm test` 374 → **376**；`test/README.md` 同步门禁职责说明。
+- **文档纠偏**：README §12.4 调尺寸手柄改为「写 CSS 变量 `--nvui-panel-w` / `--nvui-panel-h`（不再写内联 px）」；§13.6 性能探针路径统一为 `test/probe/...` 并补 `perf-lowend-frames.js` / `test/perf.spec.js` 行；§13.7 「110 令牌」历史表述补注当前 112；§11.2 版本清单与 `verify:release` 真实校验面逐项对齐（含配套版本源段落）；AI-GUIDE 发版红线同步；`nvui-api.js` 调尺寸注释改为与实现一致。
+- **模板同步**：`st-extension-template/ui-kit/` 四个运行资产与根目录逐字节一致。
+
+验证：`npm test` 376/0；`npm run test:layout-standard` 10/10；`test:api` / `test:v280` / `test:compat` / `tokens:check` / `downstream:check` / `verify:release --self-test`（18/18）通过；`npm run verify:all` 11/11（pack v3.1.7、`test:browser` 含 `v314-hotpath` 4/4、`test:perf` 7/7）。
+
 ## v3.1.6（2026-12-30）· CI 浏览器 / 压力 / 性能回归门禁（PATCH）
 
 CI 与文档 PATCH：4 个运行资产运行语义零变化；token 数量（112 / 47）、组件类、`!important`（18）、顶层导出（29）、DOM 结构、持久化格式、视觉与兼容矩阵均不变。
