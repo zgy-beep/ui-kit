@@ -1,6 +1,6 @@
 # AI 协作设计指南 · 用 SillyTavern NVUI Kit 规范设计面板
 
-> 版本：**v3.1.4** · 适用对象：SillyTavern 插件开发者、其它软件项目、以及被要求「按规范生成/修改界面」的 AI 编码助手。
+> 版本：**v3.1.5** · 适用对象：SillyTavern 插件开发者、其它软件项目、以及被要求「按规范生成/修改界面」的 AI 编码助手。
 > 配套文件：[tokens.css](tokens.css)（设计令牌）、[components.css](components.css)（组件样式）、[README.md](README.md)（完整规范）、[nvui-api.js](nvui-api.js)（零依赖运行时 API）、[tokens.json](tokens.json)（令牌机器可读镜像）、[test/test-ui-kit.js](test/test-ui-kit.js)（规范守护测试）、[test/test-layout-standard.js](test/test-layout-standard.js)（组件大小与间距标准守护）。
 
 本文档回答两个问题：
@@ -122,7 +122,7 @@ var panel = NVUI.createPanel({
 - `destroy`：面板销毁时的清理回调（解绑业务监听、清理定时器）。
 - 面板需彻底移除时调用 `panel.destroy()`：移除 DOM、注销全局 Esc 监听、触发 `destroy` 回调。
 
-> **单文件 / 酒馆助手脚本提示**：若是单文件用户脚本（不能拷贝本地文件夹），可通过 CDN 动态加载样式与 JS API（`https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.1.4/nvui-api.js`，完整配方见 `README.md` §2.1.3），然后同样使用 `NVUI.createPanel` 生成。令牌、样式与运行时应锁定同一个 `v3.1.4` tag。
+> **单文件 / 酒馆助手脚本提示**：若是单文件用户脚本（不能拷贝本地文件夹），可通过 CDN 动态加载样式与 JS API（`https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.1.5/nvui-api.js`，完整配方见 `README.md` §2.1.3），然后同样使用 `NVUI.createPanel` 生成。令牌、样式与运行时应锁定同一个 `v3.1.5` tag。
 
 > **ST 扩展直接开箱用**：`st-extension-template/` 是一份已在本机真实 ST 宿主验证过的扩展骨架
 > （`manifest.json` / `index.js` / `style.css` + `ui-kit/`）。复制到
@@ -362,7 +362,7 @@ async function checkGitHubRelease() {
     'use strict';
 
     // 1. 动态载入 Flat Glass 样式与运行时（国内高速 CDN）
-    const CDN_BASE = 'https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.1.4';
+    const CDN_BASE = 'https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.1.5';
     const appendCss = (href) => {
         const link = document.createElement('link');
         link.rel = 'stylesheet'; link.href = href;
@@ -487,7 +487,7 @@ async function checkGitHubRelease() {
 ### 4.2 审查/修改现有界面
 
 ```text
-请按「SillyTavern NVUI Kit v3.1.4」规范审查下面的插件界面代码：
+请按「SillyTavern NVUI Kit v3.1.5」规范审查下面的插件界面代码：
 - 列出违反项（类名/token/宿主红线/a11y/动效降级/布局标准），按 README 章节标注依据；
 - 给出最小 diff 修复（不要整体重写），保持既有功能；
 - 特别检查：是否用了 showModal/裸 fixed、是否双导航/双滚动层、是否有硬编码颜色或 emoji、折叠展开是否改变面板外框、标签页是否重建 DOM；
@@ -497,7 +497,7 @@ async function checkGitHubRelease() {
 ### 4.3 迁移其它软件
 
 ```text
-把项目 X 的界面迁移到 SillyTavern NVUI Kit v3.1.4：
+把项目 X 的界面迁移到 SillyTavern NVUI Kit v3.1.5：
 - 复制 tokens.css / components.css / nvui-api.js / tokens.json；
 - 将品牌色映射到 --nvui-accent*（只改 token，不改组件规则）；
 - 按「面板布局标准」重组设置页（电脑居中 / 手机底部抽屉）；
@@ -511,7 +511,7 @@ async function checkGitHubRelease() {
 
 | API | 说明 |
 | :--- | :--- |
-| `NVUI.version` | Kit/API 版本（3.1.4） |
+| `NVUI.version` | Kit/API 版本（3.1.5） |
 | `NVUI.getToken(name)` | 读取当前作用域的设计令牌值 |
 | `NVUI.setTheme('light'|'dark'|'auto', { solid })` | 切换浅色 / 深色 / **跟随系统**（v2.9.0）与实心扁平模式（只切类名）。`'auto'` = `prefers-color-scheme` 或宿主已有的 `.nvui-theme-light` 任一为浅即浅色，系统变更同帧生效；显式 light/dark 会摘掉 auto 监听 |
 | `NVUI.selfCheck({ expect })` | 运行时自检：版本 / CSS / 玻璃 / 载体 z / 宿主模态 / issues |
@@ -553,7 +553,8 @@ async function checkGitHubRelease() {
 
 ### 6.2 历史版本与兼容基准
 
-- 当前：**v3.1.4**（PATCH：性能热路径优化 —— 宿主模态观察器合并扫描、玻璃就绪判定缓存 `getComputedStyle` 读取；新增 `test/perf.spec.js` 性能基线与 gzip 体积预算门禁、`test/v314-hotpath.spec.js` 4 项行为回归；`verify:all` 11 步；tokens 112）。
+- 当前：**v3.1.5**（PATCH：低端 / 软件合成环境玻璃与动效降级实测收口 —— 补充 README §13.6 数据与降级建议、新增 `test/probe/perf-lowend-frames.js` 复现探针；4 个运行资产运行语义零变化，tokens 112）。
+- 上一版：**v3.1.4**（PATCH：性能热路径优化 —— 宿主模态观察器合并扫描、玻璃就绪判定缓存 `getComputedStyle` 读取；新增 `test/perf.spec.js` 性能基线与 gzip 体积预算门禁、`test/v314-hotpath.spec.js` 4 项行为回归；`verify:all` 11 步；tokens 112）。
 - 上一版：**v3.1.3**（PATCH：修复视口钳制改写存档、`inputRow` 字符串约束、静默导入交互、最大化手柄方向键与 force/浅色/移动端玻璃层叠；修正 `tokens.json` 元信息。新增 `v313-clamp-persist` 3 项与 `v313-theme-glass` 7 项浏览器回归；tokens 112）。
 - 上一版：**v3.1.2**（PATCH：组件大小与间距标准落地 —— 控件 32 / 28 两档、间距 token 化与静态/浏览器守护、面板 compact 密度、footer.size；tokens 112）。
 - 上一版：**v3.1.1**（PATCH：修复布局导入、异步存储、存储键隔离、Home 尺寸复位、键盘焦点和面板销毁，见 GH-#23–GH-#29）。

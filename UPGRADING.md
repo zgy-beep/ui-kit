@@ -1,8 +1,16 @@
-# UPGRADING · v3.1.4
+# UPGRADING · v3.1.5
 
-本文件是**常青升级指南**：当前版本是 v3.1.4。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
+本文件是**常青升级指南**：当前版本是 v3.1.5。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
 [MIGRATION-v3.md](MIGRATION-v3.md)**；再往前的历史版本差异见 [MIGRATION-v2.md](MIGRATION-v2.md)。
 下文各节按版本从新到旧排列，历史小节保留其**当时**的版本号，不要拿它当当前版本。
+
+## 3.1.4 → 3.1.5
+
+4 个运行资产（`tokens.css` / `components.css` / `nvui-api.js` / `tokens.json`）除版本号外无任何变化，覆盖即可；无需改业务代码。
+
+- 本版只补充低端 / 软件合成环境的实测结论与降级建议（README §13.6），以及复现探针 `test/probe/perf-lowend-frames.js`。
+- 若运行环境无 GPU 加速（软件合成）：建议使用 `.nvui-solid` / `createPanel({ glass: 'solid' })`、调低 `--nvui-glass-blur`、关闭列表 `mask-image` 渐隐，并避免同时打开多个玻璃面板。
+- 覆盖后用 `NVUI.selfCheck({ expect: '3.1.5' })` 核对版本。
 
 ## 3.1.3 → 3.1.4
 

@@ -6,6 +6,16 @@
 - 新增组件 / 新增 token（不破坏既有 DOM 与取值）：小版本（2.x.0）
 - 重命名类 / token、删除 token、修改 DOM 契约：大版本（x.0.0）
 
+## v3.1.5（2026-12-30）· 低端设备与软件合成环境玻璃 / 动效降级实测（PATCH）
+
+文档与评估 PATCH：4 个运行资产运行语义零变化；token 数量（112 / 47）、组件类、`!important`（18）、顶层导出（29）、DOM 结构、持久化格式、视觉与兼容矩阵均不变。
+
+- **低端 / 软件合成实测**：新增 `test/probe/perf-lowend-frames.js`（评估探针，不进门槛），在 GPU 默认、`--disable-gpu --disable-gpu-compositing` 软件合成、以及软件合成 + CPU 4x 降速三种环境下，对无面板基线 / 1 面板 glass / 5 面板 glass / 5 面板 `.nvui-solid` / 1 面板 glass + 滚动渐隐 mask + 循环动效五种状态采样 1200ms rAF 帧间隔。数据：GPU 下全部 p95 16.8ms；软件合成下 5 面板 glass 为 433.3ms/帧（约 2.3fps）、glass + mask + 循环动效为 100ms/帧，而 5 面板 `.nvui-solid` 保持 16.7–33.3ms；CPU 4x 下趋势一致（5 glass 416.6ms、1 glass 偶发 p95 100ms）。
+- **结论与降级建议**：不改变默认契约；README §13.6 补充数据表，并建议低端 / 软件渲染环境复用现有入口 —— 根节点 `.nvui-solid` 或 `createPanel({ glass: 'solid' })`、调低 `--nvui-glass-blur`、`.nvui-panel-body[data-nvui-fade] { mask-image: none; }`、避免同时保留多个玻璃面板，以及依赖内置 `prefers-reduced-motion` 停掉循环动效。
+- **文档同步**：README §13.6 / §10.10 / §11.4、AI-GUIDE 当前与上一版记录、UPGRADING `3.1.4 → 3.1.5`、ROADMAP 发布流水、`test/probe/README.md` 清单（30 → 31）与版本声明 10 处对齐。
+
+验证：`npm test` 374/0；`npm run test:layout-standard` 10/10；`test:api` / `test:v280` / `test:compat` / `tokens:check` / `downstream:check` / `verify:release --self-test` 通过；`npm run verify:all` 11/11（pack v3.1.5、`test:perf` 7/7、`test:browser` 含 `v314-hotpath` 4/4）。
+
 ## v3.1.4（2026-12-30）· 热路径性能优化与性能基线门禁（PATCH）
 
 性能与测试 PATCH：token 数量（112 / 47）、组件类、`!important`（18）、顶层导出（29）、DOM 结构、持久化格式、视觉与兼容矩阵均不变。

@@ -29,6 +29,7 @@
 
 | 版本 | 日期 | 类型 | 内容一句话 | 出口数据 |
 | :--- | :--- | :--- | :--- | :--- |
+| v3.1.5 | 2026-12-30 | PATCH | 低端设备 / 软件合成环境玻璃与动效降级实测收口：README §13.6 数据与降级建议、`test/probe/perf-lowend-frames.js` 复现探针（4 资产零变化） | `npm test` 374/0；`verify:release --self-test` 通过；probe 三环境 × 五场景采样完成；pack/verify:all 11/11 |
 | v3.1.4 | 2026-12-30 | PATCH | 性能热路径优化：宿主模态观察器合并扫描、玻璃就绪缓存；新增 `test:perf` 性能基线/体积预算门禁与 `v314-hotpath` 行为回归；`verify:all` 增至 11 步 | `npm test` 374/0 + 布局规范 10/10；`verify:all` 11/11（含 `test:perf` 7/7、`v314-hotpath` 4/4、pack v3.1.4）；`tokens:check` 112；体积 gzip 59.6/23.9/7.0 KB |
 | v3.1.3 | 2026-12-30 | PATCH | 修复视口钳制改写存档尺寸、`inputRow` 字符串约束、静默导入交互、最大化手柄方向键与 force/浅色/移动端层叠；修正 `tokens.json` 元信息（tokens 112） | `npm test` 374/0 + 布局规范 10/10；`verify:all` 10/10（e2e 52/0，6 宿主跳过）；`test:browser` 全链通过；`tokens:check` 112 |
 | v3.1.2 | 2026-12-15 | PATCH | 组件大小与间距标准落地：控件两档 32 / 28、间距 token 化、面板 compact 密度、footer.size 与静态/浏览器守护（tokens 112） | `npm test` 373/0 + 布局规范 10/10；`verify:all --no-browser` 7 通过 / 3 跳过；`test:browser` 全绿；`test:stress` 通过；`test:e2e` 52 通过 / 6 宿主跳过 |
