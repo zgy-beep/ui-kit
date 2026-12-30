@@ -32,6 +32,25 @@ jobs:
           cd /tmp/downstream/ui-kit
           node test/downstream-check.js
 
+  browser:
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: 安装开发期依赖（playwright-core）
+        run: npm ci
+      - name: 安装与 playwright-core 匹配的 Chromium 与系统依赖
+        run: npx playwright-core install --with-deps chromium
+      - name: 导出 CHROME_PATH（禁止浏览器段静默 SKIP）
+        run: echo "CHROME_PATH=$(node -e "console.log(require('playwright-core').chromium.executablePath())")" >> "$GITHUB_ENV"
+      - name: 全量门禁（静态 + 浏览器 / 压力 / e2e / 性能基线，不允许 SKIP）
+        run: npm run verify:all
+
   release:
     if: ${{ startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-latest
