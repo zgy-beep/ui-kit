@@ -523,7 +523,7 @@ CDP `Emulation.setEmulatedMedia` 强制三种媒体特性后的 computed style�
 
 ### 9.6 残余风险（已记录 / 已由 Lead 接受，不阻塞 v2.0.0）
 
-1. **C：开关轨道在玻璃弹窗内、最坏宿主（深色纯白 / 浅色纯黑）下的非文本对比 2.86:1 / 2.77:1 < 3:1**（页面场景 3.11/3.08 达标，测试只覆盖页面场景）。Lead 决策接受。**后续建议**：未来加 `--nvui-switch-off-bg-on-glass`，或在玻璃容器内给开关轨道加 1px `--nvui-block-line-2` 描边/提高不透明度；若纳入测试，需在玻璃合成底色上验算轨道对比。
+1. **C：开关轨道在玻璃弹窗内、最坏宿主（深色纯白 / 浅色纯黑）下的非文本对比 2.86:1 / 2.77:1 < 3:1**（页面场景 3.11/3.08 达标，测试只覆盖页面场景）。Lead 决策接受。**后续建议**：未来加 `--nvui-switch-off-bg-on-glass`，或在玻璃容器内给开关轨道加 1px `--nvui-block-line-2` 描边/提高不透明度；若纳入测试，需在玻璃合成底色上验算轨道对比。（**v3.3.0 已收敛：承诺 AA 的玻璃档新增 on-glass 令牌，面板态明确保留，见 §14**）
 2. **AUD-12：尺寸令牌未全覆盖**。组件 px 字面量 58→65（新增 toast/progress/skeleton/status-dot 等引入），「改 token 整体缩放」仍只部分成立；Lead 接受为遗留。建议后续版本收敛 `--nvui-*` 尺寸并加测试防回退。
 3. **状态行/告警无 live region**（AUD-07 剩余部分）：只有吐司有 `role="status"`；异步状态行/错误告警建议补 `aria-live="polite"`/`role="alert"`（已写入 §6.11 遗留建议）。
 4. **`.nvui-glass.is-subtle` 直接叠最坏宿主时 text-2 仅 2.65:1**（深色纯白宿主）：README §7.2 已书面限定「is-subtle 只能用于底下已有遮罩/深色画布的场景」，属**使用约束而非缺陷**；测试未守护该使用场景，依赖文档约束。
@@ -874,7 +874,7 @@ CDP `?panel=1`，在设置 tab 内依次操作并记录 `getBoundingClientRect`�
 ### 12.8 阶段 5 残余风险（均不阻塞 v2.1.1）
 
 1. **固定尺寸带来的留白**：内容少的折叠态/空 tab 会在外框内留白（截图 panel-state-baseline/collapsed 可见）；这是「固定高度防跳变」的预期代价，用户明确要求固定尺寸。
-2. **`outline-width` 取整**：Chromium 在 1x DPI 下把 1.5px 的 used value 取整为 1px（源码/token 仍为 1.5px）；视觉上焦点环较细。WCAG 2.4.11（AA）无宽度要求、颜色对比（accent vs 面板最坏 3.39:1）达标；WCAG 2.4.13（AAA）要求约 2px 等效周界，本版不满足 AAA（用户要求更细，属取舍）。若后续面向低视力/高 DPI 用户，可评估 2px 或双色环。
+2. **`outline-width` 取整**：Chromium 在 1x DPI 下把 1.5px 的 used value 取整为 1px（源码/token 仍为 1.5px）；视觉上焦点环较细。WCAG 2.4.11（AA）无宽度要求、颜色对比（accent vs 面板最坏 3.39:1）达标；WCAG 2.4.13（AAA）要求约 2px 等效周界，本版不满足 AAA（用户要求更细，属取舍）。若后续面向低视力/高 DPI 用户，可评估 2px 或双色环。（**v3.3.0 收敛：token 自 v2.2.0 起已为 2px 并补静态断言，见 §14**）
 3. **无可见滚动条的可发现性**：面板/弹窗内容超高时无滚动条提示，用户可能不知道可滚动（尤其桌面鼠标无滚轮习惯者）；建议后续加 hover 淡入滚动条或内容边缘渐隐提示（非本版要求）。
 4. **隐藏范围仅限浮层内部**：用户反馈「去掉滚动条」按契约 §15 只处理 `.nvui-panel-body` / `.nvui-modal-body`；页面级滚动条仍由浏览器/酒馆宿主决定，未隐藏。若用户期望整页无滚动条，需业务/宿主侧 CSS 处理（kit 不接管宿主页面）。
 5. **仅 `.nvui-panel` 固定尺寸**：`.nvui-modal` 仍为内容驱动 `max-height`（契约仅要求面板）；若希望所有浮层固定尺寸需后续统一。
@@ -1001,7 +1001,7 @@ CDP 在 preview 中真实调用 `NVUI.createPanel(...)` + `NVUI.showToast(...)`�
 6. **tokens.json 是生成镜像**：由 tokens.css 派生，测试守护 109/47 逐值一致；手工改 JSON 会被测试拦截，改色仍需改 tokens.css。
 7. **继承残余**（阶段 4/5 已记录）：面板固定高度内容少时留白；滚动条隐藏后的可发现性；仅 `.nvui-panel` 固定尺寸（modal 仍内容驱动）；safe-area 仅声明级验证；未在真实 SillyTavern 宿主验证；状态行/告警无 live region；AUD-12 尺寸 token 未全覆盖（components px 字面量 71）。
 8. **原始参考图未下发到本机可访问路径**（阶段 4 已说明）：排列结构对照以契约 §14.2/README §12 为准，未做像素级对照。
-9. **能力降级修复的静态盲区**：降级规则「存在」的断言无法发现「被后续同 specificity 规则覆盖」；本轮靠 CDP 计算样式发现。建议后续测试对关键降级块增加「源顺序在基础规则之后」断言（本轮已为 panel 补晚绑定断言，可推广到其它后期新增组件）。
+9. **能力降级修复的静态盲区**：降级规则「存在」的断言无法发现「被后续同 specificity 规则覆盖」；本轮靠 CDP 计算样式发现。建议后续测试对关键降级块增加「源顺序在基础规则之后」断言（本轮已为 panel 补晚绑定断言，可推广到其它后期新增组件）。（**v3.3.0 已补三类主降级块源顺序断言，见 §14**）
 
 ### 13.8 阶段 6 验收矩阵与结论
 
@@ -1020,3 +1020,20 @@ CDP 在 preview 中真实调用 `NVUI.createPanel(...)` + `NVUI.showToast(...)`�
 **结论：有条件通过（v2.2.0 可发布）**。阻塞项为零；用户两项诉求（① 描边锯齿/精致化、② 设计调用 API + AI 指南）均实测达成；复核中发现并推动修复的面板能力降级缺口已完成「发现→修复→二次晚绑定→复验」闭环；残余见 §13.7。**最终 10 文件哈希**：tokens `91D8242F27E58BF5`、components `016B4EDAABD9114D`、preview `032A41E596C475B5`、test `5C716617168FEAE0`、README `4526255CF561ABDD`、CHANGELOG `E18663F1A31FC929`、package `E4C46386AEC9E2E4`、nvui-api `B78222F8341C52E8`、tokens.json `02F4032A9340F2B6`、AI-GUIDE `6EFB5A6B1FDB3BB7`。建议 task-34 收尾：最终 `npm test`（应为 223/0）、交付说明引用 §13.7、以 §13.1 哈希为准。
 
 **阶段 6 证据路径**：脚本/结果 `C:\Users\zgy\AppData\Local\Temp\ui-kit-v2\audit2\`（`v220-cdp.js` / `v220/cdp-v220.log` / `v220/cdp-v220-results.json`、`v220-degradation.js` / `v220/degradation-postfix.json`、`v220-docs-check.js` / `v220/docs-check-v220.txt`、`v220-compare.js` / `v220/tokens-compare.txt`）；截图 `...\ui-kit-v2\task32\`（api-panel-basic-desktop / api-panel-about-tab / api-toast-desktop / api-panel-mobile-390 / sec19-api-demo / sec07-focus-2px / dark-top-slice / dark-1440-full / light-1440-full）与本审核补充的 `...\audit2\v220\`（api-panel-desktop / api-panel-mobile-390 / sec07-focus-2px）。
+
+---
+
+## 14. 残余收敛记录（v3.3.0，2026-12-30）
+
+> 本节记录 §9.6-1 / §12.8-2 / §13.7-9 三条残余在 v3.3.0 的处置，不修改前文历史结论。
+
+1. **§9.6-1 残余 C（玻璃内开关关闭态轨道非文本对比）—— 已解决（承诺 AA 的玻璃档）/ 面板态明确保留**
+   - 现状（v3.2.0 玻璃值）：最坏宿主下，`.nvui-modal` 内关闭态轨道对玻璃合成底 2.84:1（深）/ 2.77:1（浅）；popover 级 `--nvui-glass-bg-strong` 0.80 为 2.52:1（深）/ 2.80:1（浅），均 < 3:1（WCAG 1.4.11）。
+   - 收敛：新增公开令牌 `--nvui-switch-off-bg-on-glass`（深 `rgba(255, 255, 255, 0.42)` / 浅 `rgba(15, 23, 42, 0.62)`）。承诺 AA 的玻璃容器（`.nvui-modal` + popover 级 `.nvui-floating` / `.nvui-tooltip` / `.nvui-toast` / `.nvui-glass`）内，`:not(:checked)` 轨道改用该令牌；深色关闭态滑钮提亮为 `--nvui-knob`。
+   - 合成复算（最坏宿主，测试同公式守护）：深色弹窗轨道/玻璃底 3.54:1、滑钮/轨道 3.45:1；深色 popover 3.05:1 / 3.01:1；浅色弹窗 4.12:1 / 6.86:1；浅色 popover 4.18:1 / 6.72:1。页面场景继续 3.11 / 3.08（深/浅）与滑钮 4.73 / 3.27 不变；`.nvui-solid` 等不透明回退下轨道 4.06 / 4.92（深/浅）仍达标。
+   - **面板态 `.nvui-panel`**（30% / 62% 透明配方）：纯白/极亮宿主下是「白色轨道对亮玻璃底」的物理无解场景（纯白轨道也到不了 3:1），与 text-2 同属 README §4.4 AA 政策第 6 条的视觉优先档，**明确保留不增强**；需要严格对比用 `.nvui-solid` 或系统「减少透明度」降级。
+   - 回退守护：`test/test-ui-kit.js` 新增合成对比断言与规则选择器断言（含「面板态不在增强列表」）；`test/v330-switch-glass.spec.js` 6 项浏览器计算样式断言。
+2. **§12.8-2（`outline-width` 1.5px 在 1x DPI 取整为 1px）—— 已解决**
+   - v2.2.0 起 `--nvui-focus-ring-w` 已是整数 `2px`（此前 1.5px 已随阶段 6 焦点环调整移除）。v3.3.0 补静态断言：token 锁 2px、禁止出现 `--nvui-focus-ring-w: 1.5px`、offset 仍 2px；`test/test-ui-kit.js` 原「computed 2px 整数」断言继续有效。
+3. **§13.7-9（能力降级静态盲区：只断言「存在」，无法发现被后续同 specificity 规则覆盖）—— 已解决**
+   - v3.3.0 新增源顺序断言：三类主降级块（`@supports not` / `@media (prefers-reduced-transparency: reduce)` / `@media (forced-colors: active)`）必须全部位于 `.nvui-modal` / `.nvui-floating` / `.nvui-tooltip` / `.nvui-toast` / `.nvui-glass` 基础规则之后；`.nvui-glass-fallback dialog.nvui-tl .nvui-panel` / `.nvui-solid dialog.nvui-tl .nvui-panel` / `dialog.nvui-tl.nvui-solid .nvui-panel` / `dialog.nvui-tl .nvui-panel` 必须位于 `.nvui-panel` 基础规则之后（此前仅覆盖 `.nvui-overlay.is-panel > .nvui-panel` 三块）。

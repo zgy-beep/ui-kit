@@ -1,7 +1,7 @@
 /**
  * SillyTavern 插件通用 UI Kit · 组件样式
  * ------------------------------------------------------------------
- * 版本：ui-kit v3.2.0；依赖：tokens.css（必须先引入或先拼进来）
+ * 版本：ui-kit v3.3.0；依赖：tokens.css（必须先引入或先拼进来）
  *
  * 本目录是独立项目（自带 package.json / LICENSE / CHANGELOG / test/），
  * 可整目录复制/移动到任意文件夹或仓库，不依赖任何外部文件。
@@ -590,6 +590,28 @@ dialog.nvui-tl > .nvui-toast-stack {
 .nvui-switch-row input[type="checkbox"]:focus-visible {
     outline: var(--nvui-focus-ring-w) solid var(--nvui-focus-ring-color);
     outline-offset: var(--nvui-focus-ring-offset);
+}
+
+/* v3.3.0（AUDIT §9.6-1 残余 C 收敛）：承诺 AA 的玻璃容器内（弹窗级 .nvui-modal 与 popover 级
+   .nvui-floating / .nvui-tooltip / .nvui-toast / .nvui-glass）关闭态轨道改用更实的
+   --nvui-switch-off-bg-on-glass：最坏宿主（深色纯白 / 浅色纯黑）的玻璃合成底上，
+   轨道对玻璃底、滑钮对轨道均 >= 3:1（WCAG 1.4.11）。
+   深色关闭态滑钮同步提亮到 --nvui-knob（#fff）；浅色本来就是白滑钮，无需切换。
+   面板态（.nvui-panel 的 30% / 62% 透明配方）属视觉优先档，不在此增强（见 README §4.4）。 */
+.nvui-modal .nvui-switch-row input[type="checkbox"]:not(:checked),
+.nvui-floating .nvui-switch-row input[type="checkbox"]:not(:checked),
+.nvui-tooltip .nvui-switch-row input[type="checkbox"]:not(:checked),
+.nvui-toast .nvui-switch-row input[type="checkbox"]:not(:checked),
+.nvui-glass .nvui-switch-row input[type="checkbox"]:not(:checked) {
+    background: var(--nvui-switch-off-bg-on-glass);
+}
+
+.nvui-modal .nvui-switch-row input[type="checkbox"]:not(:checked)::after,
+.nvui-floating .nvui-switch-row input[type="checkbox"]:not(:checked)::after,
+.nvui-tooltip .nvui-switch-row input[type="checkbox"]:not(:checked)::after,
+.nvui-toast .nvui-switch-row input[type="checkbox"]:not(:checked)::after,
+.nvui-glass .nvui-switch-row input[type="checkbox"]:not(:checked)::after {
+    background: var(--nvui-knob);
 }
 
 .nvui-switch-row input[type="checkbox"]:disabled {

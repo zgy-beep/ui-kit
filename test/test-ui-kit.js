@@ -399,13 +399,13 @@ const allTokens = new Set(Object.keys(darkMap).concat(Object.keys(lightMap)).fil
 const definedTokens = new Set([...tokensClean.matchAll(/(--nvui-[\w-]+)\s*:/g)].map((m) => m[1]));
 
 /**
- * CORE_TOKENS：tokens.css 全部 112 个令牌的「显式固化清单」。
+ * CORE_TOKENS：tokens.css 全部 113 个令牌的「显式固化清单」。
  * 故意运行时从文件读取，防止令牌被静默删除/漏登记；新增令牌必须同步登记到这里。
  * 金标准（GOLDEN_*）另行锁定关键取值。
  */
 const CORE_TOKENS = [
     '--nvui-bg', '--nvui-bg-2', '--nvui-bg-3', '--nvui-block-bg', '--nvui-block-bg-2', '--nvui-input-bg',
-    '--nvui-code-bg', '--nvui-overlay-bg', '--nvui-switch-off-bg', '--nvui-knob', '--nvui-knob-off',
+    '--nvui-code-bg', '--nvui-overlay-bg', '--nvui-switch-off-bg', '--nvui-switch-off-bg-on-glass', '--nvui-knob', '--nvui-knob-off',
     '--nvui-on-accent',
     '--nvui-glass-bg', '--nvui-glass-bg-strong', '--nvui-glass-line', '--nvui-glass-highlight',
     '--nvui-glass-blur', '--nvui-glass-blur-sm', '--nvui-glass-saturate', '--nvui-line', '--nvui-line-2',
@@ -434,8 +434,8 @@ const CORE_TOKENS = [
 ];
 const CORE_SET = new Set(CORE_TOKENS);
 
-check('CORE_TOKENS 显式登记 tokens.css 全量令牌（112 个且无重复）',
-    CORE_TOKENS.length === 112 && CORE_SET.size === 112,
+check('CORE_TOKENS 显式登记 tokens.css 全量令牌（113 个且无重复）',
+    CORE_TOKENS.length === 113 && CORE_SET.size === 113,
     `清单 ${CORE_TOKENS.length} 个 / 去重 ${CORE_SET.size} 个`);
 const notRegistered = [...definedTokens].filter((t) => !CORE_SET.has(t));
 check('tokens.css 定义的每个令牌都在 CORE_TOKENS 中（防漏登记）',
@@ -474,9 +474,9 @@ for (const [label, cssMap, jsonMap] of [['dark', darkMap, tokensJson.dark], ['li
         if (!(k in cssMap)) tokensJsonDrift.push(`${label}:${k} 多余`);
     }
 }
-check('tokens.json 与 tokens.css 解析结果逐值一致（dark 112 / light 47 覆盖）',
-    !!tokensJson.dark && Object.keys(tokensJson.dark).length === 112
-    && !!tokensJson.light && Object.keys(tokensJson.light).length === 47
+check('tokens.json 与 tokens.css 解析结果逐值一致（dark 113 / light 48 覆盖）',
+    !!tokensJson.dark && Object.keys(tokensJson.dark).length === 113
+    && !!tokensJson.light && Object.keys(tokensJson.light).length === 48
     && tokensJson.version === KIT_VERSION
     && tokensJsonDrift.length === 0,
     tokensJsonDrift.slice(0, 6).join(' | '));
@@ -550,6 +550,9 @@ const GOLDEN_DARK = {
     '--nvui-block-line': 'rgba(255, 255, 255, 0.04)',
     '--nvui-block-line-2': 'rgba(255, 255, 255, 0.07)',
     '--nvui-overlay-bg': 'rgba(6, 8, 14, 0.62)',
+    // v3.3.0：玻璃容器内关闭态开关轨道（AUDIT §9.6-1 残余 C 收敛）
+    '--nvui-switch-off-bg': 'rgba(255, 255, 255, 0.34)',
+    '--nvui-switch-off-bg-on-glass': 'rgba(255, 255, 255, 0.42)',
     '--nvui-text': '#e9ecf3',
     '--nvui-text-2': '#98a1b3',
     '--nvui-text-3': '#7d879b',
@@ -618,6 +621,9 @@ const GOLDEN_LIGHT = {
     '--nvui-danger': '#dc2626',
     '--nvui-info': '#1d4ed8',
     '--nvui-overlay-bg': 'rgba(15, 23, 42, 0.3)',
+    // v3.3.0：浅色玻璃容器内关闭态开关轨道
+    '--nvui-switch-off-bg': 'rgba(15, 23, 42, 0.47)',
+    '--nvui-switch-off-bg-on-glass': 'rgba(15, 23, 42, 0.62)',
     // v2.1.1 浅色分隔/描边再减弱（line 系列 + 玻璃受光边）
     '--nvui-line': 'rgba(15, 23, 42, 0.06)',
     '--nvui-line-2': 'rgba(15, 23, 42, 0.1)',
@@ -993,6 +999,37 @@ const latePanelRules = componentRules.filter((r) => /\.nvui-overlay\.is-panel\s*
 const latePanelIdx = componentsClean.indexOf('.nvui-overlay.is-panel > .nvui-panel');
 check('面板降级采用晚绑定覆盖（3 个降级块，位于基础规则之后）',
     latePanelRules.length >= 3 && latePanelIdx > basePanelIdx && basePanelIdx > 0);
+/* v3.3.0（AUDIT §13.7-9 收敛）：降级块「存在」不足以证明不会被后续同 specificity 规则覆盖，
+   这里补源顺序断言：主降级块位于全部玻璃基础规则之后，晚绑定覆盖位于 .nvui-panel 基础规则之后。 */
+const depOrderIssues = [];
+const glassBaseAnchors = ['.nvui-modal {', '.nvui-floating {', '.nvui-tooltip {', '.nvui-toast {', '.nvui-glass {'];
+const rtMainIdx = componentsClean.indexOf('@media (prefers-reduced-transparency: reduce)');
+const fcMainIdx = componentsClean.indexOf('@media (forced-colors: active)');
+const supportsMainIdx = componentsClean.indexOf('@supports not ((backdrop-filter: blur(1px))');
+for (const anchor of glassBaseAnchors) {
+    const i = componentsClean.indexOf('\n' + anchor);
+    if (i < 0) depOrderIssues.push(`基础规则缺失 ${anchor}`);
+    else {
+        if (!(supportsMainIdx > i)) depOrderIssues.push(`@supports 回退块不在 ${anchor} 之后`);
+        if (!(rtMainIdx > i)) depOrderIssues.push(`reduced-transparency 主降级块不在 ${anchor} 之后`);
+        if (!(fcMainIdx > i)) depOrderIssues.push(`forced-colors 主降级块不在 ${anchor} 之后`);
+    }
+}
+if (!(supportsMainIdx > 0 && supportsMainIdx < rtMainIdx && rtMainIdx < fcMainIdx)) {
+    depOrderIssues.push('降级块顺序异常（应 @supports < reduced-transparency < forced-colors）');
+}
+check('能力降级源顺序：三类主降级块位于全部玻璃基础规则之后且顺序正确',
+    depOrderIssues.length === 0, depOrderIssues.join(' | '));
+const latePanelOverrides = ['.nvui-glass-fallback dialog.nvui-tl .nvui-panel', '.nvui-solid dialog.nvui-tl .nvui-panel',
+    'dialog.nvui-tl.nvui-solid .nvui-panel', 'dialog.nvui-tl .nvui-panel'];
+const latePanelOrderIssues = [];
+for (const sel of latePanelOverrides) {
+    const i = componentsClean.indexOf(sel);
+    if (i < 0) latePanelOrderIssues.push(`缺少 ${sel}`);
+    else if (i < basePanelIdx) latePanelOrderIssues.push(`${sel} 在 .nvui-panel 基础规则之前`);
+}
+check('能力降级晚绑定：solid / glass-fallback / 载体作用域面板规则位于 .nvui-panel 基础规则之后',
+    latePanelOrderIssues.length === 0, latePanelOrderIssues.join(' | '));
 const narrowPanelRule = componentRules.filter((r) => r.context.some((c) => /max-width:\s*600px/.test(c))
     && r.selector.split(',').some((sel) => sel.trim() === '.nvui-panel'));
 check('窄屏面板保持玻璃态：backdrop-filter 降档为 --nvui-glass-blur-sm',
@@ -1057,6 +1094,11 @@ check('focus ring 统一走 token（>= 6 处）', focusRingCount >= 6, `实际 $
 check('不再硬编码 outline 像素值 / 旧 accent 硬编码写法',
     !/outline\s*:\s*\d+(?:\.\d+)?px/.test(componentsClean)
     && !/outline:\s*2px\s+solid\s+var\(--nvui-accent\)/.test(componentsClean));
+/* AUDIT §12.8-2 收敛：v2.2.0 起焦点环宽固定为整数 2px，不再有 1.5px 在 1x DPI 被取整为 1px 的问题 */
+check('v3.3.0 焦点环宽度为整数 2px（无 1.5px 取整回退）',
+    /--nvui-focus-ring-w:\s*2px;/.test(tokensClean)
+    && !/--nvui-focus-ring-w:\s*1\.5px/.test(tokensClean)
+    && /--nvui-focus-ring-offset:\s*2px;/.test(tokensClean));
 const focusOffsetCount = (componentsClean.match(/outline-offset:\s*var\(--nvui-focus-ring-offset\)/g) || []).length;
 check('outline-offset 统一走 --nvui-focus-ring-offset（>= 4 处）',
     focusOffsetCount >= 4, `实际 ${focusOffsetCount} 处`);
@@ -1255,6 +1297,41 @@ for (const [label, map, bgHex] of [['深色', darkMap, darkBg], ['浅色', light
 }
 check('开关关闭态轨道与页面背景非文本对比度 >= 3:1（WCAG 1.4.11）',
     switchTrackOk, switchTrackRatios.join(' / '), true);
+
+/* v3.3.0（AUDIT §9.6-1 残余 C 收敛）：承诺 AA 的玻璃容器内（弹窗级 .nvui-modal + popover 级）
+   关闭态轨道改用 --nvui-switch-off-bg-on-glass，深色滑钮提亮到 --nvui-knob；
+   在「最坏宿主（深色纯白 / 浅色纯黑）」的玻璃合成底色上，轨道对玻璃底与滑钮对轨道均 >= 3:1。
+   面板态（.nvui-panel 30% / 62% 透明配方）属视觉优先档，不在增强范围（README §4.4 明确声明）。 */
+const glassSwitchContainers = ['.nvui-modal', '.nvui-floating', '.nvui-tooltip', '.nvui-toast', '.nvui-glass'];
+const glassSwitchTrackRule = componentRules.find((r) => glassSwitchContainers.every((c) => r.selector.includes(c))
+    && /:not\(:checked\)/.test(r.selector)
+    && !/::after/.test(r.selector)
+    && /background:\s*var\(--nvui-switch-off-bg-on-glass\)/.test(r.body));
+const glassSwitchKnobRule = componentRules.find((r) => glassSwitchContainers.every((c) => r.selector.includes(c))
+    && /:not\(:checked\)::after/.test(r.selector)
+    && /background:\s*var\(--nvui-knob\)/.test(r.body));
+check('v3.3.0 玻璃内关闭态开关：弹窗级 + popover 级统一走 on-glass 轨道与 --nvui-knob 滑钮（面板态不在此列）',
+    !!glassSwitchTrackRule && !!glassSwitchKnobRule
+    && !glassSwitchTrackRule.selector.includes('.nvui-panel'));
+const glassSwitchRatios = [];
+let glassSwitchOk = true;
+for (const [label, map, hostHex, layers, trackKey] of [
+    ['深色弹窗', darkMap, '#ffffff', ['--nvui-overlay-bg', '--nvui-glass-bg'], '--nvui-switch-off-bg-on-glass'],
+    ['深色 popover', darkMap, '#ffffff', ['--nvui-glass-bg-strong'], '--nvui-switch-off-bg-on-glass'],
+    ['浅色弹窗', lightMap, '#000000', ['--nvui-overlay-bg', '--nvui-glass-bg'], '--nvui-switch-off-bg-on-glass'],
+    ['浅色 popover', lightMap, '#000000', ['--nvui-glass-bg-strong'], '--nvui-switch-off-bg-on-glass'],
+]) {
+    let bg = hexToRgb(hostHex);
+    for (const layer of layers) bg = blend(bg, map[layer]);
+    const trackRgb = blend(bg, map[trackKey]);
+    const knobRgb = blend(trackRgb, map['--nvui-knob']);
+    const trackVsBg = contrastRgb(trackRgb, bg);
+    const knobVsTrack = contrastRgb(knobRgb, trackRgb);
+    glassSwitchRatios.push(`${label} 轨道/底 ${trackVsBg.toFixed(2)} 滑钮/轨道 ${knobVsTrack.toFixed(2)}`);
+    if (trackVsBg < 3 || knobVsTrack < 3) glassSwitchOk = false;
+}
+check('v3.3.0 玻璃内开关最坏宿主合成对比：轨道对玻璃底 >= 3:1、滑钮对轨道 >= 3:1（WCAG 1.4.11）',
+    glassSwitchOk, glassSwitchRatios.join(' / '), true);
 const statusTimestampBodies = joinedBodies(rulesFor('.nvui-status-time'))
     + '\n' + joinedBodies(rulesFor('.nvui-status-file'));
 check('状态行时间/文件用 --nvui-text-2 且不靠 opacity 弱化（AUD-06）',

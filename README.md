@@ -1,6 +1,6 @@
 # SillyTavern 插件 UI Kit · Flat Glass 设计规范
 
-> 版本：**v3.2.0**（2026-12-30）· 设计语言 **Flat Glass（扁平玻璃）** · 零依赖 · 可整目录复用
+> 版本：**v3.3.0**（2026-12-30）· 设计语言 **Flat Glass（扁平玻璃）** · 零依赖 · 可整目录复用
 
 给 SillyTavern 插件用的自包含浮动 UI 设计系统：两个 CSS 文件接入即可获得一致的弹窗、面板、表单、反馈与动效；需要时再加一个零依赖 JS API 生成符合规范的 DOM。**样式层没有运行时；`nvui-api.js` 是可选增强。**
 
@@ -8,7 +8,7 @@
 
 | 关键事实 | 当前值 |
 | :--- | :--- |
-| 设计令牌 | 112 个（深色默认）+ 47 个浅色覆盖 |
+| 设计令牌 | 113 个（深色默认）+ 48 个浅色覆盖 |
 | 组件类 | 84 个（`nvui-` 前缀；`is-*` 状态类另计） |
 | 关键帧 | 16 个 |
 | `!important` 预算 | 18 条（四类，见 [§9](#9-命名与工程约定)；v2.8.0 新增 force 玻璃 4 条） |
@@ -61,10 +61,10 @@
 
 | 文件 | 作用 |
 | :--- | :--- |
-| [`tokens.css`](tokens.css) | 设计令牌：表面 / 玻璃 / 分隔 / 文字 / 主色 / 语义 / 焦点环 / 字体 / 间距 / 圆角 / 阴影 / 动效 / 层级 / 尺寸；深色默认 112 个，`.nvui-theme-light` 覆盖 47 个 |
+| [`tokens.css`](tokens.css) | 设计令牌：表面 / 玻璃 / 分隔 / 文字 / 主色 / 语义 / 焦点环 / 字体 / 间距 / 圆角 / 阴影 / 动效 / 层级 / 尺寸；深色默认 113 个，`.nvui-theme-light` 覆盖 48 个 |
 | [`components.css`](components.css) | 组件样式与 16 个关键帧：全部 `nvui-` 前缀，颜色只引用 token |
 | [`nvui-api.js`](nvui-api.js) | **可选**零依赖运行时：`createPanel` / `showToast` / `switchRow` / `inputRow` / `accordion` / `progress` 等，生成合规 DOM 与无障碍属性；Node 下 `require` 不访问 DOM |
-| [`tokens.json`](tokens.json) | `tokens.css` 的机器可读镜像（dark 112 / light 47），供构建工具、其它软件与 AI 读取；由 CSS 生成，勿手改 |
+| [`tokens.json`](tokens.json) | `tokens.css` 的机器可读镜像（dark 113 / light 48），供构建工具、其它软件与 AI 读取；由 CSS 生成，勿手改 |
 | [`preview.html`](preview.html) | 离线组件预览（双击即开）：深 / 浅主题、实心 / 玻璃、面板 / 动效 / API 演示，支持 URL 参数 |
 | [`st-extension-template/`](st-extension-template/) | 可直接复制的 SillyTavern 扩展骨架（manifest + index.js + style.css + 内嵌 kit 运行时） |
 
@@ -237,11 +237,11 @@ API 生成的 DOM 自动符合 [§12](#12-sillytavern-插件面板布局标准�
 
 ```html
 <!-- 设计令牌与组件样式 -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.2.0/tokens.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.2.0/components.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.3.0/tokens.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.3.0/components.css">
 
 <!-- 可选运行时 API -->
-<script src="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.2.0/nvui-api.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.3.0/nvui-api.js"></script>
 ```
 
 > 三份资源必须锁定**同一个 tag**，避免令牌、样式与运行时版本漂移；CDN 缓存刷新可能略晚于 tag 推送。
@@ -254,7 +254,7 @@ API 生成的 DOM 自动符合 [§12](#12-sillytavern-插件面板布局标准�
 async function ensureNVUI() {
     const W = window.parent || window, D = W.document;
     if (W.NVUI) return W.NVUI;
-    const CDN = 'https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.2.0'; // 三份资源锁同一 tag
+    const CDN = 'https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.3.0'; // 三份资源锁同一 tag
 
     // v2.7.2：先等 CSS 就绪再初始化，否则玻璃探测会在 CSS 缺席时误判为「不支持模糊」
     const loadCss = (id, href) => new Promise((resolve, reject) => {
@@ -485,13 +485,13 @@ head.addEventListener('click', () => {
 
 ## 4. 配色规范
 
-> `tokens.css` 共定义 **112 个令牌**（深色默认，挂在 `:root` 与 `.nvui-scope` 上），`.nvui-theme-light` 覆盖其中 **47 个**；`tokens.json` 是同一份数据的机器可读镜像，供构建工具与其它软件读取。本章只回答「有哪些令牌、怎么选」；玻璃表面到底能不能读，见 [4.4](#44-aa-安全玻璃与合成对比度验算)。
+> `tokens.css` 共定义 **113 个令牌**（深色默认，挂在 `:root` 与 `.nvui-scope` 上），`.nvui-theme-light` 覆盖其中 **48 个**；`tokens.json` 是同一份数据的机器可读镜像，供构建工具与其它软件读取。本章只回答「有哪些令牌、怎么选」；玻璃表面到底能不能读，见 [4.4](#44-aa-安全玻璃与合成对比度验算)。
 
 ### 4.1 深色主题令牌（默认，`:root` / `.nvui-scope`）
 
-深色是默认主题。同一组令牌同时挂在 `:root` 与 `.nvui-scope` 上：整页可用，局部容器也可用。组件样式只引用这些令牌，不写颜色字面量。本章 4.1 列出 51 个颜色、玻璃、焦点与骨架类令牌，第 5 章 15 个排版令牌，第 6 章 45 个尺寸、动效与层级令牌，再加 1 个版本令牌 `--nvui-kit-version`，合计 112 个令牌。
+深色是默认主题。同一组令牌同时挂在 `:root` 与 `.nvui-scope` 上：整页可用，局部容器也可用。组件样式只引用这些令牌，不写颜色字面量。本章 4.1 列出 52 个颜色、玻璃、焦点与骨架类令牌，第 5 章 15 个排版令牌，第 6 章 45 个尺寸、动效与层级令牌，再加 1 个版本令牌 `--nvui-kit-version`，合计 113 个令牌。
 
-**表面 / 背景（11）**
+**表面 / 背景（12）**
 
 | 令牌 | 值 | 用途 |
 | :--- | :--- | :--- |
@@ -504,6 +504,7 @@ head.addEventListener('click', () => {
 | `--nvui-code-bg` | `rgba(0, 0, 0, 0.3)` | 行内代码底 |
 | `--nvui-overlay-bg` | `rgba(6, 8, 14, 0.62)` | 弹窗遮罩（验算见 4.4） |
 | `--nvui-switch-off-bg` | `rgba(255, 255, 255, 0.34)` | 开关关闭态轨道 |
+| `--nvui-switch-off-bg-on-glass` | `rgba(255, 255, 255, 0.42)` | 玻璃容器内开关关闭态轨道（v3.3.0，见 4.4） |
 | `--nvui-knob` | `#ffffff` | 开关开启态滑钮 |
 | `--nvui-knob-off` | `var(--nvui-text)` | 开关关闭态滑钮 |
 
@@ -598,9 +599,9 @@ head.addEventListener('click', () => {
 
 骨架屏用于「已知结构、未知内容」的占位：底色画块，扫光表示仍在加载。两个令牌成对使用，扫光透明度不要手调，否则深色主题下会出现一条刺眼的亮带。
 
-### 4.2 浅色主题（`.nvui-theme-light`，47 个覆盖）
+### 4.2 浅色主题（`.nvui-theme-light`，48 个覆盖）
 
-在任意容器上叠加 `.nvui-theme-light` 即整体切浅色。所有组件只消费令牌，因此不需要第二套组件样式。浅色块覆盖 47 个令牌，其余 63 个沿用深色默认值；下表的「值」列均为浅色值。未被覆盖的 63 个多数与主题无关（间距、字号、字重、行高、圆角、时长、缓动、组件尺寸、层级），另含 `--nvui-focus-ring-w`、`--nvui-focus-ring-offset` 与玻璃模糊 3 项，两主题同值。
+在任意容器上叠加 `.nvui-theme-light` 即整体切浅色。所有组件只消费令牌，因此不需要第二套组件样式。浅色块覆盖 48 个令牌，其余 62 个沿用深色默认值；下表的「值」列均为浅色值。未被覆盖的 62 个多数与主题无关（间距、字号、字重、行高、圆角、时长、缓动、组件尺寸、层级），另含 `--nvui-focus-ring-w`、`--nvui-focus-ring-offset` 与玻璃模糊 3 项，两主题同值。
 
 **表面 / 玻璃（15）**
 
@@ -615,6 +616,7 @@ head.addEventListener('click', () => {
 | `--nvui-code-bg` | `rgba(15, 23, 42, 0.06)` | 行内代码底 |
 | `--nvui-overlay-bg` | `rgba(15, 23, 42, 0.3)` | 弹窗遮罩 |
 | `--nvui-switch-off-bg` | `rgba(15, 23, 42, 0.47)` | 开关关闭态轨道 |
+| `--nvui-switch-off-bg-on-glass` | `rgba(15, 23, 42, 0.62)` | 玻璃容器内开关关闭态轨道（v3.3.0，见 4.4） |
 | `--nvui-knob` | `#ffffff` | 开关开启态滑钮 |
 | `--nvui-knob-off` | `#ffffff` | 开关关闭态滑钮 |
 | `--nvui-glass-bg` | `rgba(255, 255, 255, 0.78)` | 弹窗级玻璃 |
@@ -681,7 +683,7 @@ head.addEventListener('click', () => {
 浅色主题下的三个注意点：
 
 - 玻璃不透明度更高（0.78 / 0.80），不要为了「更透」把它调低，调低后叠在深色宿主上会掉出 AA。
-- 开关关闭态轨道与滑钮都是白色系，靠 `--nvui-switch-off-bg` 的墨色轨道区分，不要改回浅灰。
+- 开关关闭态轨道与滑钮都是白色系，靠 `--nvui-switch-off-bg` 的墨色轨道区分，不要改回浅灰；承诺 AA 的玻璃容器内改用更实的 `--nvui-switch-off-bg-on-glass`（见 4.4）。
 - 语义色在浅色下刻意加深（ok 从亮绿改深绿等），文字对比度才够，不要直接复用深色值。
 
 ### 4.3 配色使用规则
@@ -690,7 +692,7 @@ head.addEventListener('click', () => {
 - **Do**：未选中控件用 `text-2` 与 `block-bg`；选中 / 激活统一用主色系（accent / accent-bg / accent-line）。主色即「可交互、当前」。
 - **Do**：语义色只表达语义——ok 成功、warn 注意，danger 错误与破坏性操作、info 进行中；淡底与描边用配套的 `-bg` / `-line`。
 - **Do**：玻璃表面的正文与次要文字一律用 `--nvui-text`；popover 级玻璃上的说明文字也只能用正文色（原因见 4.4）。
-- **Do**：非文本对比度按 WCAG 1.4.11 保证：开关关闭态轨道与页面背景、滑钮与轨道、焦点环与相邻背景均不低于 3:1；玻璃受光边只做装饰。
+- **Do**：非文本对比度按 WCAG 1.4.11 保证：开关关闭态轨道与页面背景、滑钮与轨道、焦点环与相邻背景均不低于 3:1；承诺 AA 的玻璃容器内由 kit 自动改用 `--nvui-switch-off-bg-on-glass` 与白滑钮（见 4.4）；玻璃受光边只做装饰。
 - **Don't**：用主色表示错误或警告，或用 danger 做装饰——用户会误判可点性。
 - **Don't**：在同一视图引入第二种强调色；需要更多区分时用层级、字号与图标。
 - **Don't**：把 `--nvui-text-3` 当正文色用，或在它上面再叠 `opacity`。
@@ -752,6 +754,17 @@ head.addEventListener('click', () => {
 4. `--nvui-text-3` 只做非关键装饰提示，任何玻璃表面都不用它承载信息。
 5. 改完令牌要同步维护 `tokens.json` 镜像（它由 `tokens.css` 生成，不是手写第二份），否则文档、JSON 与 CSS 会三方不一致。
 6. **面板态高透明档（v2.7.2）**：面板态使用遮罩 20% + 面板 30% 的双层透明与更强 blur，属于**视觉优先档**；纯白/极亮宿主下不承诺 `text-2` 的 4.5:1。需要严格 AA 时用 `.nvui-solid` 或让系统「减少透明度」降级。
+7. **玻璃内开关的非文本对照（v3.3.0）**：承诺 AA 的玻璃容器（弹窗级 `.nvui-modal` 与 popover 级 `.nvui-floating` / `.nvui-tooltip` / `.nvui-toast` / `.nvui-glass`）内，kit 自动把关闭态开关轨道切到 `--nvui-switch-off-bg-on-glass`（深 `rgba(255, 255, 255, 0.42)` / 浅 `rgba(15, 23, 42, 0.62)`），深色同时把关闭态滑钮提亮为 `--nvui-knob`；最坏宿主下轨道对玻璃底与滑钮对轨道均 ≥ 3:1（见下表）。**面板态不在此列**：`.nvui-panel` 的 30% / 62% 透明配方属视觉优先档，纯白/极亮宿主下不承诺该非文本对比，需要严格对比时用 `.nvui-solid` 或让系统「减少透明度」降级（不透明 `--nvui-bg` 上轨道为 3.11 / 3.08）。
+
+**非文本对照：关闭态开关（v3.3.0，最坏宿主）**
+
+| 容器 | 合成路径 | 轨道 / 玻璃底 | 滑钮 / 轨道 | 结论 |
+| :--- | :--- | :--- | :--- | :--- |
+| 深色弹窗 `.nvui-modal` | 纯白 → overlay 0.62 → glass 0.64 → 轨道 0.42 | 3.54:1 | 3.45:1 | ≥ 3:1 |
+| 深色 popover | 纯白 → glass-strong 0.80 → 轨道 0.42 | 3.05:1 | 3.01:1 | ≥ 3:1 |
+| 浅色弹窗 `.nvui-modal` | 纯黑 → overlay 0.30 → glass 0.78 → 轨道 0.62 | 4.12:1 | 6.86:1 | ≥ 3:1 |
+| 浅色 popover | 纯黑 → glass-strong 0.80 → 轨道 0.62 | 4.18:1 | 6.72:1 | ≥ 3:1 |
+| 页面（非玻璃） | `--nvui-switch-off-bg` 叠 `--nvui-bg` | 3.11:1 / 3.08:1 | 4.73:1 / 3.27:1 | ≥ 3:1 |
 
 改动任何玻璃、遮罩或文字取值后，必须重跑 `test/test-ui-kit.js` 的玻璃合成对比度检查，并同步更新本表与 `CHANGELOG.md`；表格里的数字是测试断言的一部分，不是说明性估算。测试按上表逐项比对，容差为 ±0.02，因此小数位也要保持一致。
 
@@ -1007,7 +1020,7 @@ head.addEventListener('click', () => {
 | 令牌 | 值 | 用途 |
 | :--- | :--- | :--- |
 | `--nvui-z-layer` | `1000000` | 载体档：`dialog.nvui-tl` 自身（非模态 `show()` 不进 top layer，档位必须显式给） |
-| `--nvui-kit-version` | `"3.2.0"` | v2.8.0 起：纯 CSS 下游可读的 kit 版本（与 `package.json` / `NVUI.version` 一致） |
+| `--nvui-kit-version` | `"3.3.0"` | v2.8.0 起：纯 CSS 下游可读的 kit 版本（与 `package.json` / `NVUI.version` 一致） |
 | `--nvui-z-floating` | `1000010` | 悬浮入口与悬浮面板 |
 | `--nvui-z-overlay` | `1000020` | 子浮层：遮罩与弹窗层 |
 | `--nvui-z-tooltip` | `1000030` | 工具提示；吐司载体也取此档 |
@@ -1181,6 +1194,7 @@ head.addEventListener('click', () => {
 | `:checked` | 轨道变 `--nvui-accent`，滑钮右移并变白，同时播 `nvui-switch-on` 回弹（0.92 → 1.04 → 1） |
 | `:active::after` | 按住时滑钮沿运动方向 `scaleX(1.12)`，松手弹簧回位；`:active` 时轨道整体 `scale(0.96)` |
 | `:focus-visible` | 统一焦点环 token（当前 2px 整数像素，单圈不叠内圈） |
+| 玻璃容器内关闭态 | 承诺 AA 的玻璃容器（`.nvui-modal` / `.nvui-floating` / `.nvui-tooltip` / `.nvui-toast` / `.nvui-glass`）内改用 `--nvui-switch-off-bg-on-glass`，深色滑钮提亮为 `--nvui-knob`（v3.3.0，见 4.4）；`.nvui-panel` 面板态属视觉优先档不在此列 |
 
 规则：业务侧用 `change` 事件同步设置并刷新摘要；不要自写 `::before` 对勾或额外描边。无障碍：label 包裹 input，点击文字即可切换；说明文字用可见 `<span>`，不要用 `title`（移动端不可见）。
 
@@ -1836,9 +1850,9 @@ v2.4.0 是**小版本**：新增宿主模态共存机制与 3 个可选 API，�
 
 **升级动作**：覆盖 CSS 与 `nvui-api.js`（新 API 全部为增量，旧代码无需修改）；宿主用 `showModal()` 时 kit 自动让位，业务无需改动；运行 `npm test`。
 
-### 10.10 v2.4.0 → v3.2.0 升级速查
+### 10.10 v2.4.0 → v3.3.0 升级速查
 
-从 v2.4.0 及更早版本升到当前 v3.2.0，按版本顺序做这几件事即可。**v2.4 → v2.9 全是覆盖文件即可（无破坏性变更）；v3.0.0 是 MAJOR，有四类契约变更；v3.1.0 移除了 v3.0 的尺寸过渡开关**，最小动作是「覆盖 4 资产 + 跑一次 `downstream-check`」，完整步骤见 [MIGRATION-v3.md](MIGRATION-v3.md) 与 [UPGRADING.md](UPGRADING.md)。
+从 v2.4.0 及更早版本升到当前 v3.3.0，按版本顺序做这几件事即可。**v2.4 → v2.9 全是覆盖文件即可（无破坏性变更）；v3.0.0 是 MAJOR，有四类契约变更；v3.1.0 移除了 v3.0 的尺寸过渡开关**，最小动作是「覆盖 4 资产 + 跑一次 `downstream-check`」，完整步骤见 [MIGRATION-v3.md](MIGRATION-v3.md) 与 [UPGRADING.md](UPGRADING.md)。
 
 | 版本 | 类型 | 你需要做什么 |
 | :--- | :--- | :--- |
@@ -1853,6 +1867,7 @@ v2.4.0 是**小版本**：新增宿主模态共存机制与 3 个可选 API，�
 | v2.8.3 | 补丁 | **无需改动**：只有测试与工程脚本变化（探针归档 `test/probe/`、`issue-16` 尺寸矩阵 8 → 12 项、`playwright-core` 进 devDependencies、新增 `npm run verify:all`）。4 资产仅版本号注释同步，运行语义零变化。 |
 | v2.9.0 | 小版本 | 覆盖 4 资产（**组件类 82 → 84**，新增 `diagnostics` 导出）：`panel.getLayoutState()` / `setLayoutState()` 布局导入导出、`persist.size: 'width-only'` 只记宽、`NVUI.diagnostics()` 运行时快照、`setTheme('auto')` 双信号跟随、`createPanel({ resizable: true })` 调尺寸手柄、`inputRow` 的 `textarea` / `hint` / `error`。全部 opt-in，既有调用不加参数行为不变。 |
 | **v3.0.0** | **大版本** | **必须逐条看**（见 [MIGRATION-v3.md](MIGRATION-v3.md)）：① 尺寸载体由内联 px 改为 CSS 变量 `--nvui-panel-w` / `--nvui-panel-h` —— 读 `panel.style.width` 的下游要改读变量或 `getLayoutState()`，用 CSS 覆盖面板宽度的下游**从这版起才生效**；② 布局状态升 v2（`{ version: 2, size: { w, h, mode } }`），v1 存档自动迁移、落盘写 v2；③ 四套按钮组规则归一为一条 `:where(...)`（零 specificity），`.nvui-btn-row` 在 v3.x 内是 `.nvui-actions` 的别名；④ `tokens.json` 升 schema 2（**值结构不变**，新增 `schema` / `meta` / `groupDescriptions`），遍历顶层键当 token 名的要改遍历 `dark` / `light`。另新增 `engines.node: >=18.0.0` 与 README §11.5 兼容矩阵硬门禁。**只覆盖资产、不碰上述四类的下游不用改代码。** |
+| **v3.3.0** | 小版本 | 覆盖 4 资产即可，既有调用 100% 兼容：新增 `--nvui-switch-off-bg-on-glass`（深 0.42 / 浅 0.62），承诺 AA 的玻璃容器内关闭态开关轨道与深色滑钮自动增强；焦点环整数断言与能力降级源顺序断言（tokens 112 → 113，浅色 47 → 48）；无 API / DOM / 状态格式变化。 |
 | **v3.2.0** | 小版本 | 覆盖 4 资产即可，既有默认调用 100% 兼容：`createPanel({ labels })` / `showToast({ labels })` / `NVUI.config.labels` 可覆盖 18 个 ARIA 与内置文案（默认仍为中文且逐字一致）；新增 `test-labels.js` 与 `v320-labels.spec.js`。 |
 | **v3.1.7** | 补丁 | 仅文档、发布门禁与测试：`verify:release` 补齐 AI-GUIDE 头 / UPGRADING 当前版本 / package-lock 两处 / preview 徽标校验与 18 项反向自检；修正 resize 尺寸描述、探针路径与令牌数；4 资产运行语义零变化。 |
 | **v3.1.6** | 补丁 | 仅 CI 与文档：GitHub Actions 新增 `browser` job（安装与 `playwright-core` 匹配的 Chromium，跑完整 `verify:all`，禁止浏览器段 SKIP）；4 个运行资产运行语义零变化。 |
@@ -1916,7 +1931,8 @@ v2.4.0 是**小版本**：新增宿主模态共存机制与 3 个可选 API，�
 
 | 版本 | 日期 | 类型 | 一句话摘要 |
 | :--- | :--- | :--- | :--- |
-| v3.2.0 | 2026-12-30 | 小版本 | 可配置 ARIA / 内置文案：`createPanel({ labels })`、`showToast({ labels })`、`NVUI.config.labels`，默认中文逐字节不变（tokens 112）。 |
+| v3.3.0 | 2026-12-30 | 小版本 | AUDIT 无障碍残余收敛：新增 `--nvui-switch-off-bg-on-glass`，承诺 AA 的玻璃容器内关闭态开关轨道 / 滑钮对玻璃底 ≥3:1（tokens 113 / 48）；焦点环整数与降级源顺序断言（AUDIT §13.7-9）。 |
+| v3.2.0 | 2026-12-30 | 小版本 | 可配置 ARIA / 内置文案：\`createPanel({ labels })\`、\`showToast({ labels })\`、\`NVUI.config.labels\`，默认中文逐字节不变（tokens 112）。 |
 | v3.1.7 | 2026-12-30 | 补丁 | 发布门禁与文档对齐：`verify:release` 增加 AI-GUIDE / UPGRADING / package-lock / preview 徽标校验与反向自检；修正 README resize 尺寸载体、探针 `test/probe/` 路径与令牌数。 |
 | v3.1.6 | 2026-12-30 | 补丁 | CI 浏览器段落地：GitHub Actions `browser` job 安装 Chromium 并跑完整 `verify:all`（浏览器 / 压力 / e2e / 性能基线，禁止静默 SKIP）。 |
 | v3.1.5 | 2026-12-30 | 补丁 | 低端设备 / 软件合成环境玻璃与动效降级实测收口：补充 README §13.6 数据与降级建议、新增 `test/probe/perf-lowend-frames.js` 复现探针（4 资产零变化，tokens 112）。 |
@@ -2262,7 +2278,7 @@ function setupPanelNav(panelEl, controller) {
 | 文件 | 作用 | 是否必须 |
 | :--- | :--- | :--- |
 | [`nvui-api.js`](nvui-api.js) | 零依赖运行时 API：用函数生成符合 §12 布局标准与 §7 无障碍契约的面板 / 行组件 / 吐司 | 可选（需要 JS 生成 DOM 时） |
-| [`tokens.json`](tokens.json) | `tokens.css` 的机器可读镜像（dark 112 / light 47），供构建工具、其它软件、AI 读取 | 可选 |
+| [`tokens.json`](tokens.json) | `tokens.css` 的机器可读镜像（dark 113 / light 48），供构建工具、其它软件、AI 读取 | 可选 |
 | [`AI-GUIDE.md`](AI-GUIDE.md) | 给 AI 编码助手的操作手册：硬约束、读文件顺序、标准流程、提示词模板、验收清单 | 可选（AI 协作时强烈建议） |
 
 不引入这三个文件不影响纯 CSS 用法；它们不改变任何既有类名、DOM 契约与 token 取值。
@@ -2285,7 +2301,7 @@ function setupPanelNav(panelEl, controller) {
 ```js
 // Node（测试 / 构建期静态生成；不触发 DOM）
 const NVUI = require('./nvui-api.js');
-console.log(NVUI.version);            // 与 package.json 一致（当前 3.2.0）
+console.log(NVUI.version);            // 与 package.json 一致（当前 3.3.0）
 console.log(typeof NVUI.createPanel); // 'function'
 ```
 
@@ -2481,13 +2497,13 @@ panel.open();
 {
   "schema": 2,
   "name": "sillytavern-nvui-kit-tokens",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "description": "SillyTavern UI Kit 设计令牌机器可读镜像（由 tokens.css 生成，勿手改）。dark = 深色默认，light = .nvui-theme-light 覆盖。",
   "generatedFrom": "tokens.css",
   "meta": { "--nvui-bg": { "group": "表面 / 背景", "type": "color", "description": "面板底色" } },
   "groupDescriptions": { "表面 / 背景": "三层表面：bg → bg-2 → bg-3，越靠内越亮" },
-  "dark": { "--nvui-bg": "#161a24", "--nvui-accent": "#8b6dff", "...": "共 112 个令牌" },
-  "light": { "--nvui-bg": "#f7f8fc", "--nvui-accent": "#6d4df2", "...": "共 47 个覆盖" }
+  "dark": { "--nvui-bg": "#161a24", "--nvui-accent": "#8b6dff", "...": "共 113 个令牌" },
+  "light": { "--nvui-bg": "#f7f8fc", "--nvui-accent": "#6d4df2", "...": "共 48 个覆盖" }
 }
 ```
 
@@ -2498,8 +2514,8 @@ panel.open();
 | `generatedFrom` | 固定为 `tokens.css`（唯一事实来源） |
 | `meta` | 每令牌一条 `{ group, type, description }`。`type` 取 `color` / `length` / `duration` / `easing` / `number` / `font` / `shadow` / `alias` / `keyword` / `other`；**75 个令牌在 CSS 里没有单独注释，`description` 是空字符串**（不编造），说明见 `groupDescriptions` |
 | `groupDescriptions` | 每个分组（16 组中有散文说明的 9 组）的一段说明 |
-| `dark` | 深色默认令牌全集（112 个），键为 `--nvui-*`，值为 CSS 文本 |
-| `light` | `.nvui-theme-light` 覆盖（47 个）；未覆盖的令牌继承 `dark` |
+| `dark` | 深色默认令牌全集（113 个），键为 `--nvui-*`，值为 CSS 文本 |
+| `light` | `.nvui-theme-light` 覆盖（48 个）；未覆盖的令牌继承 `dark` |
 
 用途：构建工具生成工具类 / 主题、其它软件导入设计变量、AI 不必解析 CSS 就能知道有哪些令牌、设计工具做令牌映射。
 
@@ -2735,7 +2751,7 @@ dialog.nvui-tl.is-host-modal > .nvui-toast-stack {
 
 **宿主集成建议**：宿主自己的模态用标准 `dialog.showModal()` 即可，kit 自动让位；若宿主需要「模态期间仍允许操作 kit 浮层」，不要用 `showModal()`（改用非模态 + 自绘遮罩）；排查层级问题时先调 `NVUI.getCarrierState()` 看 `carrierZ` / `hostModalCount` / `degraded`，不要凭肉眼判断。
 
-**实机回归**：`test/st-carrier-host-modal-check.js` 共 18 项断言全绿（正常态无降级 / 模态打开后自动降级 + 不可点 + 压暗 / 快照正确 / 关闭后还原 / `countHostModals()` 不自我降级），控制台零错误。本节不引入新 token：复用 `--nvui-z-layer`（当时 110 令牌；当前 112 见 §11.1 基线）。
+**实机回归**：`test/st-carrier-host-modal-check.js` 共 18 项断言全绿（正常态无降级 / 模态打开后自动降级 + 不可点 + 压暗 / 快照正确 / 关闭后还原 / `countHostModals()` 不自我降级），控制台零错误。本节不引入新 token：复用 `--nvui-z-layer`（当时 110 令牌；当前 113 见 §11.1 基线）。
 
 ---
 

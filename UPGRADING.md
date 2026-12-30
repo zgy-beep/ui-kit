@@ -1,8 +1,17 @@
-# UPGRADING · v3.2.0
+# UPGRADING · v3.3.0
 
-本文件是**常青升级指南**：当前版本是 v3.2.0。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
+本文件是**常青升级指南**：当前版本是 v3.3.0。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
 [MIGRATION-v3.md](MIGRATION-v3.md)**；再往前的历史版本差异见 [MIGRATION-v2.md](MIGRATION-v2.md)。
 下文各节按版本从新到旧排列，历史小节保留其**当时**的版本号，不要拿它当当前版本。
+
+## 3.2.0 → 3.3.0
+
+覆盖 `tokens.css`、`components.css`、`tokens.json` 即可（`nvui-api.js` 仅版本号变化）；这是新增 token 的 MINOR，**既有调用、默认外观、DOM、状态格式与 `!important` 预算不变**。
+
+- 新增 `--nvui-switch-off-bg-on-glass`（深 `rgba(255, 255, 255, 0.42)` / 浅 `rgba(15, 23, 42, 0.62)`）。承诺 AA 的玻璃容器内（`.nvui-modal` / `.nvui-floating` / `.nvui-tooltip` / `.nvui-toast` / `.nvui-glass`）关闭态开关轨道改用该 token，深色关闭态滑钮提亮为 `--nvui-knob`；最坏宿主下轨道对玻璃底与滑钮对轨道均 ≥ 3:1（README §4.4）。
+- 面板态 `.nvui-panel`（30% / 62% 透明配方）属视觉优先档，**不承诺**该非文本对比；需要严格对比时用 `.nvui-solid` 或系统「减少透明度」降级。
+- token 数量 112 → 113，浅色覆盖 47 → 48；组件类、`!important`（18）、顶层导出（29）不变；`NVUI.selfCheck({ expect: '3.3.0' })` 可核对版本。
+- 若下游曾用自重选择器覆盖玻璃容器内开关轨道的 `background`，升级后请去掉该覆盖，统一走 `--nvui-switch-off-bg-on-glass` token。
 
 ## 3.1.7 → 3.2.0
 

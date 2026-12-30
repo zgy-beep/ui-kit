@@ -224,8 +224,8 @@ function main() {
 
     const tokensJson = JSON.parse(src.tokensJson);
     const darkCount = Object.keys(tokensJson.dark || {}).length;
-    if (darkCount !== 112) fail(`tokens.json dark 令牌 ${darkCount}，期望 112`);
-    else ok('tokens.json dark 112');
+    if (darkCount !== 113) fail(`tokens.json dark 令牌 ${darkCount}，期望 113`);
+    else ok('tokens.json dark 113');
 
     const componentsCssClean = src.componentsCss.replace(/\/\*[\s\S]*?\*\//g, '');
     const important = (componentsCssClean.match(/!important/g) || []).length;

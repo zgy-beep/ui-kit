@@ -6,6 +6,18 @@
 - 新增组件 / 新增 token（不破坏既有 DOM 与取值）：小版本（2.x.0）
 - 重命名类 / token、删除 token、修改 DOM 契约：大版本（x.0.0）
 
+## v3.3.0（2026-12-30）· AUDIT 无障碍残余收敛（MINOR）
+
+向后兼容的 MINOR：新增 1 个公开令牌 `--nvui-switch-off-bg-on-glass`（token 数量 112 → 113，浅色覆盖 47 → 48）；组件类、`!important`（18）、顶层导出（29）、DOM 结构、持久化格式与既有默认外观均不变。
+
+- **玻璃内开关关闭态对比度（AUDIT §9.6-1 残余 C）**：承诺 AA 的玻璃容器（弹窗级 `.nvui-modal` + popover 级 `.nvui-floating` / `.nvui-tooltip` / `.nvui-toast` / `.nvui-glass`）内，关闭态开关轨道改用 `--nvui-switch-off-bg-on-glass`（深 `rgba(255, 255, 255, 0.42)` / 浅 `rgba(15, 23, 42, 0.62)`），深色同时把关闭态滑钮提亮为 `--nvui-knob`；最坏宿主下轨道对玻璃合成底与滑钮对轨道均 ≥ 3:1（深色弹窗 3.54 / 3.45、popover 3.05 / 3.01；浅色弹窗 4.12 / 6.86、popover 4.18 / 6.72）。面板态 `.nvui-panel`（30% / 62% 透明配方）属视觉优先档，**明确保留不增强**，需要严格对比用 `.nvui-solid` 或减少透明度（不透明 `--nvui-bg` 上轨道 3.11 / 3.08）。
+- **焦点环整数像素（AUDIT §12.8-2）**：token 自 v2.2.0 起已是 `--nvui-focus-ring-w: 2px`；本次补静态断言锁定 2px 整数并禁止回退 1.5px，AUDIT 标记为已解决。
+- **能力降级源顺序断言（AUDIT §13.7-9）**：新增两项静态断言——`@supports not` / `prefers-reduced-transparency` / `forced-colors` 三类主降级块必须位于全部玻璃基础规则（`.nvui-modal` / `.nvui-floating` / `.nvui-tooltip` / `.nvui-toast` / `.nvui-glass`）之后；`.nvui-solid` / `.nvui-glass-fallback` / `dialog.nvui-tl` 面板覆盖必须位于 `.nvui-panel` 基础规则之后。
+- **测试**：`test/test-ui-kit.js` 新增 3 项断言（玻璃内开关合成对比、焦点环整数、降级源顺序），`CORE_TOKENS` 113 / `tokens.json` dark 113 / light 48；新增 `test/v330-switch-glass.spec.js`（6 项浏览器断言：深色弹窗 / 面板与页面不增强 / popover 四容器 / 浅色弹窗与面板 / `.nvui-solid` 实心回退 / 零错误）并接入 `test:browser` 与 `npm run test:switchglass`；`scripts/verify-release.js` 令牌计数同步 113。
+- **文档**：README 令牌表（深/浅各加一行）、§4.2 注意点、§4.3 Do、§4.4 AA 政策第 7 条 + 非文本对照表、§7.5 开关表、§10.10 / §11.4 与计数（113 / 48、52 颜色令牌、62 未覆盖）；AI-GUIDE 版本 / 计数 / v3.3.0 提示；UPGRADING 3.2.0 → 3.3.0；AUDIT 新增 §14 残余收敛记录；`tokens.json` 与 `st-extension-template/ui-kit` 同步。
+
+验证：`npm test` 387/0；`npm run test:layout-standard` 10/10；`npm run tokens:check` 113；`npm run test:switchglass` 6/6；`npm run test:labels` 6/0；`verify:release --self-test`（18/18）通过；`npm run verify:all` 11/11（pack v3.3.0、`test:browser` 19 套含 `v330-switch-glass` 6/6、`test:perf` 7/7）。
+
 ## v3.2.0（2026-12-30）· 可配置 ARIA / 内置文案（MINOR）
 
 向后兼容的 MINOR：新增可选 `labels` 配置入口；token 数量（112 / 47）、组件类、`!important`（18）、顶层导出（29）、DOM 结构、持久化格式、视觉与兼容矩阵均不变，默认中文文案与旧版逐字节一致。

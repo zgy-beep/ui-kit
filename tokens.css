@@ -1,7 +1,7 @@
 /**
  * SillyTavern 插件通用 UI Kit · 设计令牌（Design Tokens）
  * ------------------------------------------------------------------
- * 版本：ui-kit v3.2.0（语义化版本；破坏性改名/删 token 升大版本）
+ * 版本：ui-kit v3.3.0（语义化版本；破坏性改名/删 token 升大版本）
  * 许可：MIT（见同目录 LICENSE 文件）
  *
  * 本目录是**独立项目**：自带 package.json / LICENSE / CHANGELOG / test/，
@@ -56,6 +56,10 @@
  *         popover 级玻璃 rgba(255,255,255,0.80) 直接叠在纯黑上：text 9.66:1 / text-2 4.81:1。
  *         （典型深色宿主 #161a24 下弹窗级为 9.70/4.83；测试按纯黑最坏口径守护。）
  *   弹窗级玻璃上的正文/次要文字始终 >= 4.5:1；--nvui-text-3 只用于非关键提示。
+ *   承诺 AA 的玻璃容器内（.nvui-modal / popover 级）开关关闭态轨道改用
+ *   --nvui-switch-off-bg-on-glass（深 0.42 / 浅 0.62）：最坏宿主下轨道对玻璃合成底 >= 3:1，
+ *   深色同时把关闭态滑钮提亮到 --nvui-knob 以保持滑钮对轨道 >= 3:1；
+ *   面板态（.nvui-panel 的 30% / 62% 配方）属视觉优先档，不承诺该对比（需严格对比用 .nvui-solid 或减少透明度）。
  *   （token 数值由 test/test-ui-kit.js 自动守护，改动需同步更新规范文档与 CHANGELOG。）
  */
 
@@ -68,7 +72,7 @@
     --nvui-bg-2: #1c2130;
     --nvui-bg-3: #232939;
     /* v2.8.0：纯 CSS 下游可读的 kit 版本（与 package.json / nvui-api.js 一致） */
-    --nvui-kit-version: 3.2.0;
+    --nvui-kit-version: 3.3.0;
 
     /* 半透明白色叠加层：用于「可点区块」的底与悬停/展开态，不写死具体颜色 */
     --nvui-block-bg: rgba(255, 255, 255, 0.05);
@@ -80,6 +84,7 @@
     --nvui-overlay-bg: rgba(6, 8, 14, 0.62); /* v2.0.1：玻璃更透，遮罩相应加深以保持 AA */
     /* 开关关闭态轨道：v2.0.0 提高到 0.34，保证与页面背景的非文本对比度 >= 3:1（WCAG 1.4.11） */
     --nvui-switch-off-bg: rgba(255, 255, 255, 0.34);
+    --nvui-switch-off-bg-on-glass: rgba(255, 255, 255, 0.42); /* v3.3.0：承诺 AA 的玻璃容器内关闭态轨道（最坏宿主下对玻璃合成底 >= 3:1） */
     /* 开关滑钮（关闭态为浅灰、开启态为白，组件样式里分别引用） */
     --nvui-knob: #ffffff;
     --nvui-knob-off: var(--nvui-text);
@@ -274,6 +279,7 @@
     --nvui-overlay-bg: rgba(15, 23, 42, 0.3);
     /* 浅色开关轨道同样为 WCAG 1.4.11 非文本对比度加深（与页面 >=3:1、白滑钮与轨道 >=3:1） */
     --nvui-switch-off-bg: rgba(15, 23, 42, 0.47);
+    --nvui-switch-off-bg-on-glass: rgba(15, 23, 42, 0.62); /* v3.3.0：承诺 AA 的玻璃容器内关闭态轨道（最坏宿主下对玻璃合成底 >= 3:1） */
     --nvui-knob: #ffffff;
     --nvui-knob-off: #ffffff;
 
