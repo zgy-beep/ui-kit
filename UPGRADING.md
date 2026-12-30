@@ -1,8 +1,18 @@
-# UPGRADING · v3.1.2
+# UPGRADING · v3.1.3
 
-本文件是**常青升级指南**：当前版本是 v3.1.2。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
+本文件是**常青升级指南**：当前版本是 v3.1.3。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
 [MIGRATION-v3.md](MIGRATION-v3.md)**；再往前的历史版本差异见 [MIGRATION-v2.md](MIGRATION-v2.md)。
 下文各节按版本从新到旧排列，历史小节保留其**当时**的版本号，不要拿它当当前版本。
+
+## 3.1.2 → 3.1.3
+
+用同一个 tag 下的 `tokens.css`、`components.css`、`nvui-api.js` 和 `tokens.json` 覆盖现有资产。
+默认调用、DOM、持久化格式、token 与导出面保持兼容，无需改业务代码。
+
+- 若你保存了面板尺寸：窗口缩小期间只会钳制显示，恢复窗口后回到原尺寸（不再被改小）。
+- 若用 `inputRow` 的 `date` / `time`，或 `number` 的 `step: 'any'`：现在会正确落到属性。
+- 若在浅色主题或移动端使用 `glass: 'force'`：模糊与底色会按主题 / 移动端降档生效。
+- 覆盖后用 `NVUI.selfCheck({ expect: '3.1.3' })` 核对版本。
 
 ## 3.1.1 → 3.1.2
 

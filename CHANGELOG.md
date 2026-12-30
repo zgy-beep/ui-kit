@@ -6,6 +6,21 @@
 - 新增组件 / 新增 token（不破坏既有 DOM 与取值）：小版本（2.x.0）
 - 重命名类 / token、删除 token、修改 DOM 契约：大版本（x.0.0）
 
+## v3.1.3（2026-12-30）· 布局持久化、输入约束与玻璃层叠修复（PATCH）
+
+缺陷修复 PATCH：token 数量（112 / 47）、组件类、`!important`（18）、顶层导出（29）、DOM 结构、持久化格式与兼容矩阵均不变。
+
+- **视口钳制不再改写存档尺寸**：`applyClamping()` 写进渲染变量的是钳制后的显示值，存档改读独立的目标尺寸 `desiredW / desiredH`；窗口缩小再恢复后面板回到原尺寸（含 `persist.size: 'width-only'`）。新增 `test/v313-clamp-persist.spec.js`（3 项）。
+- **`inputRow` 字符串约束**：`min / max / step` 以字符串写入对应属性，支持 `date` / `time` 的 `'YYYY-MM-DD'` / `'HH:mm'` 与 `number` 的 `step="any"`；`NaN` / `Infinity` / 空串 / Symbol 仍丢弃（`v290-inputrow` I8）。
+- **静默导入后的交互**：`setLayoutState(..., { silent: true })` 的预览在用户显式 `setSize` / 拖拽 / 切页后让位，后续布局变化正常落盘，重开不会退回预览值（`v290-layout-state` L10）。
+- **最大化时手柄方向键**：方向键先解除 `is-maximized` 再写尺寸，不再被 `calc(100vw - 32px)` 覆盖（`v290-resize` K11）。
+- **force / 浅色 / 移动端层叠**：force 玻璃的背景与模糊改为消费 `--nvui-force-*` 本地变量；浅色主题补齐 `dialog.nvui-tl.nvui-theme-light` 选择器并能覆盖 force；移动端 `≤600px` 降档规则同样压过浅色与 force。新增 `test/v313-theme-glass.spec.js`（7 项真实计算样式断言）。
+- **`tokens.json` 元信息**：修正 `--nvui-glass-saturate`（`number`）、`--nvui-shadow-*`（`shadow`）、`--nvui-text-3` 跨行注释的分组与描述；生成脚本支持行尾多行注释续行并收紧类型推断。
+- **测试稳定性**：`issue-21-ux.spec.js` 的滚动渐隐等待由固定 sleep 改为按条件轮询，消除无头环境 rAF 节流下的偶发失败；`test:browser` 接入两个新 spec 并同步 `test/README.md`。
+- **模板同步**：`st-extension-template/ui-kit/` 四个运行资产与根目录逐字节一致。
+
+验证：`npm test` 374/0；`npm run test:layout-standard` 10/10；`test:api` / `test:v280` / `test:compat` / `tokens:check` / `downstream:check` / `verify:release`（含 `--self-test`）通过；`npm run verify:all` 10/10（含 pack 产物校验 v3.1.3、`test:browser` 全链、`test:stress` 通过、`test:e2e` 52 通过 / 0 失败 / 6 项因宿主不可达跳过）。
+
 ## v3.1.2（2026-12-15）· 组件大小与间距标准落地（PATCH）
 
 本次为维护者指定的向后兼容 PATCH：公开 token 从 111 增至 112，新增受控的可选尺寸与密度档位；既有默认调用、DOM 结构与持久化格式保持兼容。
