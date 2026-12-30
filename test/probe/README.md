@@ -17,7 +17,7 @@ cd <repo>
 node test/probe/st-review-verify.js      # 例：62 条实机复验
 ```
 
-## 2. 清单（30 个）
+## 2. 清单（31 个）
 
 `lab` 列 = 是否依赖宿主侧 `window.__NVUI_LAB__` 夹具（ST 1.19.0 默认不带，故不可直接复跑）。
 
@@ -33,6 +33,7 @@ node test/probe/st-review-verify.js      # 例：62 条实机复验
 | `st-layer-probe.js` | 层级根因：对比 `dialog.show` / `showModal` / `popover` / 固定 div 的命中顺序 | — |
 | `st-live-check.js` | 运行时行为回归 6 项：冒泡截断 / Esc 单例 / destroy / id 唯一 / focus trap / 焦点归还 | ✓ |
 | `st-modal-layer-check.js` | #16 模态层级：宿主模态打开时 kit 浮层是否被压住 / 可聚焦 / 关闭后还原 | ✓ |
+| `perf-lowend-frames.js` | 低端 / 软件合成环境（`--disable-gpu`、CPU 4x）玻璃、多面板与循环动效帧间隔实测（v3.1.5，结论见 README §13.6） | — |
 | `st-perf-probe.js` | 性能总探针（#8/#9/#10/#12）：CDP `Performance.getMetrics` 布局次数与耗时 + 双层 blur 帧间隔 | — |
 | `st-perf-tabs-fine.js` | #9 精测：分离「创建 DOM」与「纯动画」成本（width 过渡 / 无过渡 / transform） | — |
 | `st-perf-tabs-frames.js` | #9 帧间隔判定：过渡期间 rAF 分布 vs 无动画基线 | — |
