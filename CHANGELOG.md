@@ -6,6 +6,18 @@
 - 新增组件 / 新增 token（不破坏既有 DOM 与取值）：小版本（2.x.0）
 - 重命名类 / token、删除 token、修改 DOM 契约：大版本（x.0.0）
 
+## v3.1.4（2026-12-30）· 热路径性能优化与性能基线门禁（PATCH）
+
+性能与测试 PATCH：token 数量（112 / 47）、组件类、`!important`（18）、顶层导出（29）、DOM 结构、持久化格式、视觉与兼容矩阵均不变。
+
+- **宿主模态观察器热路径**：`installHostModalWatcher()` 不再对每个 added 节点立即 `scanForDialogs()`，改为把根节点入队、同一任务内合并到 `setTimeout(0)` 一次批量扫描（`queueDialogRootScan` / `runPendingDialogScan`，后台标签页也不会因 rAF 暂停而漏扫）；removed 节点仅在 `lastHostModalCount > 0` 时扫描，宿主聊天区高频增删不再为「没有模态」的页面反复做 `querySelector('dialog')`。
+- **玻璃就绪判定缓存**：`kitCssReady()` 单调缓存 `--nvui-glass-blur` 可读结果（`kitCssReadyCache`），`syncGlassFallback()` 在 `createPanel` / `open` / 吐司等高频入口不再重复触发 `getComputedStyle(document.documentElement)`；`invalidateTokenCache()` 同步重置缓存。
+- **性能基线门禁**：新增 `test/perf.spec.js`（`npm run test:perf`），P1 面板生命周期 ×50、P2 `syncGlassFallback()` ×2000（含样式失效）、P3 观察器变更流增量、P4 15 个并存面板、P5 零错误，并对 `nvui-api.js` / `components.css` / `tokens.css` gzip 体积设预算（66 / 27 / 8 KB）；取 3 轮中位数，阈值只拦数量级回退。本机优化前后中位数：P1 63.7 → 32.2 ms、P2 19.9 → 10.2 ms、P3 增量 3.4 → 0.5 ms、P4 29.2 → 19.5 ms。
+- **热路径行为回归**：新增 `test/v314-hotpath.spec.js`（4 项）覆盖嵌套宿主 dialog 延迟发现、移除容器后降级恢复、连续 `syncGlassFallback()` 零 `getComputedStyle` 读取与 `invalidateTokenCache()` 重置，全程零 pageerror / console error；`test:browser` 与 `verify:all`（第 11 步 `perf`）均已接入。
+- **模板同步**：`st-extension-template/ui-kit/` 四个运行资产与根目录逐字节一致。
+
+验证：`npm test` 374/0；`test:api`（29 导出）/ `test:v280` / `test:compat` / `tokens:check` / `downstream:check` / `verify:release`（含 `--self-test`）通过；`npm run verify:all` **11/11**（pack 产物校验 v3.1.4、`test:browser` 全链含 `v314-hotpath` 4/4、`test:stress`、`test:e2e`、`test:perf` 7/7）。
+
 ## v3.1.3（2026-12-30）· 布局持久化、输入约束与玻璃层叠修复（PATCH）
 
 缺陷修复 PATCH：token 数量（112 / 47）、组件类、`!important`（18）、顶层导出（29）、DOM 结构、持久化格式与兼容矩阵均不变。

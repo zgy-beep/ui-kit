@@ -142,8 +142,8 @@ Fixes: #N           ← 真正关闭该 issue 时才写
 ### 2.4 发布动作（顺序固定，不许跳步）
 
 ```bash
-npm run verify:all              # 唯一门禁入口：10 步（test/api/v280/compat/downstream/
-                                # verify:release/pack 产物校验/browser/stress/e2e）
+npm run verify:all              # 唯一门禁入口：11 步（test/api/v280/compat/downstream/
+                                # verify:release/pack 产物校验/browser/stress/e2e/perf）
 npm run test:host               # 宿主在线时（不在 verify:all 里，需要真实 ST）
 npm run verify:release -- --self-test
 npm run pack                    # 产出 ui-kit-X.Y.Z.zip
@@ -152,7 +152,7 @@ git push --follow-tags
 gh release create vX.Y.Z --title "vX.Y.Z" --notes-file <notes>
 ```
 
-`verify:all` 缺 Chrome 或缺 `playwright-core` 时，后三段（browser / stress / e2e）报 SKIP 并返回 0 —— 这种情况下**必须**在有 Chrome 的机器上补跑一遍三段，不能拿 SKIP 当通过。
+`verify:all` 缺 Chrome 或缺 `playwright-core` 时，浏览器段（browser / stress / e2e / perf）报 SKIP 并返回 0 —— 这种情况下**必须**在有 Chrome 的机器上补跑这几段，不能拿 SKIP 当通过。
 
 Release notes 必含四块：**版本定位 / 核心更新与缺陷（列 GH 编号）/ 兼容性说明 / 自动化验证数据**（真实数字）。
 `gh release create` 若报「同 tag 的 Release 已存在」，是 CI 的 release job 抢先建了占位：用

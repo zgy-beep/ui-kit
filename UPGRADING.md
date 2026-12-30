@@ -1,8 +1,17 @@
-# UPGRADING · v3.1.3
+# UPGRADING · v3.1.4
 
-本文件是**常青升级指南**：当前版本是 v3.1.3。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
+本文件是**常青升级指南**：当前版本是 v3.1.4。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
 [MIGRATION-v3.md](MIGRATION-v3.md)**；再往前的历史版本差异见 [MIGRATION-v2.md](MIGRATION-v2.md)。
 下文各节按版本从新到旧排列，历史小节保留其**当时**的版本号，不要拿它当当前版本。
+
+## 3.1.3 → 3.1.4
+
+用同一个 tag 下的 `tokens.css`、`components.css`、`nvui-api.js` 和 `tokens.json` 覆盖现有资产。
+默认调用、DOM、持久化格式、token 与导出面保持兼容，无需改业务代码。
+
+- 热路径优化：宿主模态观察器把同一任务内的新增节点合并到下一轮事件循环批量扫描；无宿主模态时移除节点不再触发全量计数；玻璃就绪判定缓存 `getComputedStyle` 读取，`NVUI.invalidateTokenCache()` 仍可重置。
+- 想复查性能与体积预算可运行 `npm run test:perf`（`verify:all` 的浏览器段已包含）。
+- 覆盖后用 `NVUI.selfCheck({ expect: '3.1.4' })` 核对版本。
 
 ## 3.1.2 → 3.1.3
 
