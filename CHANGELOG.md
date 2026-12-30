@@ -6,6 +6,22 @@
 - 新增组件 / 新增 token（不破坏既有 DOM 与取值）：小版本（2.x.0）
 - 重命名类 / token、删除 token、修改 DOM 契约：大版本（x.0.0）
 
+## v3.5.0（2026-12-30）· 手势关闭审查修复（MINOR）
+
+交互缺陷修复 + 1 个可选 label 键：修复 v3.4.0 手机抽屉下滑关闭审查发现的 2 个 P2（滑掉后立即重开残影、把手命中区仅 40×4px）与 P3（回弹后 600ms 误触窗吞点击、把手与关闭按钮可访问名称重复、`touch-action: none` 禁用双指缩放、多指第二指未取消手势、浏览器回归缺边界覆盖）。默认 `swipeToClose: false` 行为 100% 不变；token（113 / 48）、组件类（84）、顶层导出（29）、`!important`（18）、持久化格式与兼容矩阵均不变。
+
+- **重开残影（P2）**：`createSwipeClose()` 返回对象新增 `reset()`（清状态、抑制窗与 `.is-swiping` / `.is-swiping-snap` / `--nvui-swipe-y` 并取消定时器），`openPanel()` 在 `persist.onOpen(opening)` 同行调用 `if (swipeClose) swipeClose.reset();`（不增 `createPanel` 行数，仍 ≤ 531 冻结上限）；滑掉后 360ms 清理窗内立即 `open()` 不再残留位移。
+- **触控目标（P2）**：`.nvui-panel.is-swipe-close .nvui-sheet-handle[type="button"]` 加 `position: relative`，新增 `::after` 命中区（`left/right: -8px`、`top: -8px`、`bottom: -12px`）把真实可点区域扩到 **56×24**（视觉色条仍 40×4），满足 WCAG 2.5.8 24px 下限。
+- **误触抑制（P3）**：删除 `armSuppressClick` / `suppressTimer` / `suppressClick`，改为时间戳 `suppressUntil = Date.now() + SUPPRESS_MS`（`SUPPRESS_MS = 120`，仅覆盖同一次拖动的残影 click）；新 `touchstart` 与 `reset()` / `dispose()` 立即清零，回弹后 250ms 点击把手正常关闭。
+- **可访问名称（P3）**：`DEFAULT_LABELS` 新增 `swipeCloseLabel: '下滑关闭面板'`（位于 `closePanelLabel` 之后，共 19 键），opt-in 把手 `aria-label` 改取 `labels.swipeCloseLabel`，与关闭按钮 `labels.closePanelLabel`（默认 `关闭面板`）区分，读屏可分辨；README / AI-GUIDE 英文示例同步 `swipeCloseLabel: 'Swipe down to close panel'`。
+- **双指缩放（P3）**：窄屏 `@media (max-width: 600px)` 中把手与标题栏 opt-in 规则由 `touch-action: none` 改为 `touch-action: pinch-zoom`，禁用单指平移但保留双指缩放（不违背 WCAG 1.4.4）；触摸拖动仍由 JS 接管。
+- **多指取消（P3）**：`onTouchStart` 多指分支与 `onTouchMove` 多指分支统一走 `cancelGesture()`（锁定中则回弹、不关闭、不留样式）；`touchcancel` 行为保持不变（回弹、保持打开、360ms 清理）。
+- **静态契约**：`test/test-ui-kit.js` 守卫更新为 `labels.swipeCloseLabel`、`pinch-zoom`、`::after` 命中区、`SUPPRESS_MS = 120` 与 `if (swipeClose) swipeClose.reset();`；`test/test-labels.js` 默认文案锁定 19 项（含 `swipeCloseLabel`）。
+- **浏览器回归扩至 17 项**：`test/v340-swipe-close.spec.js` 新增 S13 滑掉后立即重开 reset / S14 回弹后 250ms 点击把手 / S15 `touchcancel` / S16 第二指落下 / S17 labels 覆盖；S2 断言 `aria-label` 区分与 56×24 命中区（`elementFromPoint` 四向 + 中心）；S3 断言拖动中 `preventDefault`；S4 改为页内同步合成 `TouchEvent`（去掉 `elapsed < 200` 真实时钟依赖）；S7 断言 0 次 `preventDefault` 且 `scrollTop` 下降；S9 增 601px 边界上下文；S1 默认关闭、S5 回弹、S6 轴锁、S8 内容区顶部、S10 交互元素、S11 Esc 单层调度、S12 零错误保留。
+- **文档同步**：README §12.11 规则表、§12.3 / §12.4 / §12.9 / §13.1 把手语义与 labels 表（19 键）、§10.10 升级速查、§11.4 时间线与版本号；AI-GUIDE 头部 / CDN / API 速查 / opt-in 说明 / §6.2 历史；UPGRADING 新增 `3.4.0 → 3.5.0`；ROADMAP 流水表；TEST_INFRA §2.5 与 `test/README.md`（17 项）。
+
+验证：`npm test` 390/0；`test:labels` 6/6；`test:swipeclose` 17/17；`verify:release --self-test` 18/18；`verify:all` 11/11（pack v3.5.0、浏览器全链含 `v340-swipe-close` 17 项）。
+
 ## v3.4.0（2026-12-30）· 手机底部抽屉下滑关闭（MINOR）
 
 交互 MINOR：新增 opt-in 的 `createPanel({ swipeToClose: true })`，为手机底部抽屉提供下滑 / 快速轻扫关闭与键盘等价；默认 `false` 时既有面板的 DOM、样式、焦点链与行为 100% 不变。token（113 / 48）、组件类（84）、顶层导出（29）、`!important`（18）、持久化格式与兼容矩阵均不变。

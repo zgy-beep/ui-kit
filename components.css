@@ -1,7 +1,7 @@
 /**
  * SillyTavern 插件通用 UI Kit · 组件样式
  * ------------------------------------------------------------------
- * 版本：ui-kit v3.4.0；依赖：tokens.css（必须先引入或先拼进来）
+ * 版本：ui-kit v3.5.0；依赖：tokens.css（必须先引入或先拼进来）
  *
  * 本目录是独立项目（自带 package.json / LICENSE / CHANGELOG / test/），
  * 可整目录复制/移动到任意文件夹或仓库，不依赖任何外部文件。
@@ -2573,13 +2573,24 @@ dialog.nvui-tl[data-nvui-glass="force"] .nvui-panel {
    默认关闭，既有面板零变化；仅 <=600px 抽屉且单指触摸由 JS 驱动。
    .is-swiping       拖动中：面板随手指 translateY（JS 写 --nvui-swipe-y），无过渡
    .is-swiping-snap  未达阈值松手：带过渡回弹到 0（reduced-motion 由加载段降级）
-   opt-in 时把手由 button 渲染（可聚焦、Enter/Space 关闭），视觉与 div 一致； */
+   opt-in 时把手由 button 渲染（可聚焦、Enter/Space 关闭），视觉与 div 一致；
+   v3.5.0：::after 把命中区扩到 56×24（色条仍 40×4），满足触控目标下限。 */
 .nvui-panel.is-swipe-close .nvui-sheet-handle[type="button"] {
+    position: relative;
     padding: 0;
     border: 0;
     appearance: none;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
+}
+
+.nvui-panel.is-swipe-close .nvui-sheet-handle[type="button"]::after {
+    content: "";
+    position: absolute;
+    left: -8px;
+    right: -8px;
+    top: -8px;
+    bottom: -12px;
 }
 
 .nvui-panel.is-swiping {
@@ -2670,10 +2681,10 @@ dialog.nvui-tl[data-nvui-glass="force"] .nvui-panel {
         background: var(--nvui-block-line-2);
     }
 
-    /* v3.4.0：opt-in 下滑关闭时把手与标题栏禁用浏览器平移手势，触摸拖动全程走 JS */
+    /* v3.5.0：禁用单指平移但保留双指缩放（pinch-zoom），触摸拖动仍全程走 JS */
     .nvui-panel.is-swipe-close .nvui-sheet-handle,
     .nvui-panel.is-swipe-close > .nvui-panel-header {
-        touch-action: none;
+        touch-action: pinch-zoom;
     }
 
     .nvui-panel > .nvui-tabs {

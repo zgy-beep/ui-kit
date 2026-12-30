@@ -4,7 +4,7 @@
  * ---------------------------------------------------------------------------
  * 纯 Node 单测（零 DOM，不依赖浏览器）：
  *   1. NVUI.config.labels 默认 null，defaults.createPanel / showToast 声明 labels: null；
- *   2. nvui-api.js 的 DEFAULT_LABELS 18 项默认中文文案逐字锁定；
+ *   2. nvui-api.js 的 DEFAULT_LABELS 19 项默认中文文案逐字锁定（v3.5.0 起含 swipeCloseLabel）；
  *   3. 目标 ARIA 位置不再残留硬编码中文字面量，全部走 labels 变量；
  *   4. resolveLabels / pickLabel 的「非空字符串才覆盖」规则存在；
  *   5. README / AI-GUIDE 同步记录 labels 入口与英文示例。
@@ -29,6 +29,7 @@ const DEFAULT_LABEL_ENTRIES = [
     ['themeToDarkLabel', '切换为深色主题'],
     ['themeToLightLabel', '切换为浅色主题'],
     ['closePanelLabel', '关闭面板'],
+    ['swipeCloseLabel', '下滑关闭面板'],
     ['tabsLabel', '面板分区'],
     ['bottomNavLabel', '面板分区（手机）'],
     ['resizeLabel', '调整面板尺寸（方向键调整，Shift 加速，Home 复位）'],

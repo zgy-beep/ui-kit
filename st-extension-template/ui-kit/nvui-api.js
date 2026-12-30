@@ -1,7 +1,7 @@
 /**
  * SillyTavern NVUI Kit · 可选运行时 API（零依赖）
  * ------------------------------------------------------------------
- * 版本：ui-kit v3.4.0（与 package.json / tokens.css / components.css 版本号保持一致）
+ * 版本：ui-kit v3.5.0（与 package.json / tokens.css / components.css 版本号保持一致）
  * 用途：给插件/其它软件一个「可调用的设计接口」——用函数创建符合本 Kit 规范的面板、
  *       标签页、折叠分组、开关行、输入行、进度条、吐司，自动带上布局标准、无障碍属性、
  *       动效降级与焦点管理，避免每个插件各写一套 DOM。
@@ -52,7 +52,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : this), function () {
     'use strict';
 
-    var VERSION = '3.4.0';
+    var VERSION = '3.5.0';
     var PANEL_CLASS = 'nvui-panel';
     var TOAST_LAYER_ID = 'nvui-api-toast-layer';
 
@@ -83,6 +83,7 @@
         themeToDarkLabel: '切换为深色主题',
         themeToLightLabel: '切换为浅色主题',
         closePanelLabel: '关闭面板',
+        swipeCloseLabel: '下滑关闭面板',
         tabsLabel: '面板分区',
         bottomNavLabel: '面板分区（手机）',
         resizeLabel: '调整面板尺寸（方向键调整，Shift 加速，Home 复位）',
@@ -3512,7 +3513,8 @@
      *   - 关闭判据：下滑距离 >= 96px，或下滑 >= 32px 且平均速度 >= 0.45px/ms；
      *   - 未达阈值 / touchcancel：回弹（.is-swiping-snap；reduced-motion 由宿主 CSS 降级为无过渡）；
      *   - 键盘等价：Esc 走既有全局调度；opt-in 时把手是 button，可 Tab 聚焦、Enter/Space 关闭；
-     *   - 视觉反馈：拖动中写 --nvui-swipe-y 并由 .is-swiping 应用 translateY，不写内联宽高/位置。
+     *   - 视觉反馈：拖动中写 --nvui-swipe-y 并由 .is-swiping 应用 translateY，不写内联宽高/位置；
+     *   - 误触防护（v3.5.0）：松手后 120ms 短窗抑制残影 click，新 touchstart 立即清零；重开面板由 reset() 清掉残留位移。
      */
     function createSwipeClose(ctx) {
         var panel = ctx.panel;
@@ -3524,12 +3526,12 @@
         var FLICK_DISTANCE = 32;
         var FLICK_VELOCITY = 0.45;
         var SLOP = 6;
+        var SUPPRESS_MS = 120;
         var INTERACTIVE = 'button, a[href], input, select, textarea, label, [contenteditable="true"], .nvui-resize';
         var state = null;
         var snapTimer = null;
         var closeTimer = null;
-        var suppressTimer = null;
-        var suppressClick = false;
+        var suppressUntil = 0;
 
         panel.classList.add('is-swipe-close');
 
@@ -3565,12 +3567,6 @@
             panel.style.removeProperty('--nvui-swipe-y');
         }
 
-        function armSuppressClick() {
-            suppressClick = true;
-            clearTimeout(suppressTimer);
-            suppressTimer = setTimeout(function () { suppressClick = false; suppressTimer = null; }, 600);
-        }
-
         function snapBack() {
             panel.classList.remove('is-swiping');
             panel.classList.add('is-swiping-snap');
@@ -3602,8 +3598,9 @@
         function onTouchStart(event) {
             if (isDisposed() || !isDrawer()) return;
             if (!overlay || overlay.hidden || overlay.classList.contains('is-closing')) return;
-            if (event.touches && event.touches.length !== 1) { clearStyle(); state = null; return; }
+            if (event.touches && event.touches.length !== 1) { cancelGesture(); return; }
             clearStyle();
+            suppressUntil = 0;
             var touch = event.touches && event.touches[0];
             var target = event.target;
             if (!touch || !target || !target.closest) return;
@@ -3649,7 +3646,6 @@
                 state.locked = true;
                 panel.classList.remove('is-swiping-snap');
                 panel.classList.add('is-swiping');
-                armSuppressClick();
             }
             if (event.cancelable) event.preventDefault();
             var max = panel.offsetHeight || 600;
@@ -3666,6 +3662,7 @@
             state = null;
             if (!locked) return;
             if (event.cancelable) event.preventDefault();
+            suppressUntil = Date.now() + SUPPRESS_MS;
             var dy = Math.max(0, endY - st.startY);
             var dt = Math.max(1, Date.now() - st.startT);
             var velocity = dy / dt;
@@ -3682,8 +3679,8 @@
         }
 
         function onHandleClick(event) {
-            if (suppressClick) {
-                suppressClick = false;
+            if (Date.now() < suppressUntil) {
+                suppressUntil = 0;
                 if (event) { event.preventDefault(); event.stopPropagation(); }
                 return;
             }
@@ -3700,10 +3697,15 @@
         if (handle) on(handle, 'click', onHandleClick);
 
         return {
+            reset: function () {
+                state = null;
+                suppressUntil = 0;
+                clearStyle();
+            },
             dispose: function () {
-                clearTimeout(suppressTimer); suppressTimer = null;
                 clearStyle();
                 state = null;
+                suppressUntil = 0;
                 off(panel, 'touchstart', onTouchStart, touchStartOpts);
                 off(panel, 'touchmove', onTouchMove, touchMoveOpts);
                 off(panel, 'touchend', onTouchEnd, touchMoveOpts);
@@ -3815,7 +3817,7 @@
             }
         }
         /* 手机拖拽把手：默认纯视觉；swipeToClose 时升级为可聚焦按钮（键盘 / 点击等价） */
-        var sheetHandle = opts.swipeToClose === true ? el('button', 'nvui-sheet-handle', { type: 'button', 'aria-label': labels.closePanelLabel }) : el('div', 'nvui-sheet-handle', { 'aria-hidden': 'true' });
+        var sheetHandle = opts.swipeToClose === true ? el('button', 'nvui-sheet-handle', { type: 'button', 'aria-label': labels.swipeCloseLabel }) : el('div', 'nvui-sheet-handle', { 'aria-hidden': 'true' });
         panel.appendChild(sheetHandle);
         var swipeClose = opts.swipeToClose === true ? createSwipeClose({ panel: panel, overlay: overlay, handle: sheetHandle, close: closePanel, isDisposed: function () { return disposed; } }) : null;
         /* 标题栏 */
@@ -4073,7 +4075,7 @@
             if (hasThemeToggle && themeToggleBtn && typeof updateThemeToggleUi === 'function') {
                 updateThemeToggleUi(isCurrentLight());
             }
-            persist.onOpen(opening);
+            persist.onOpen(opening); if (swipeClose) swipeClose.reset();
             focusChain.focusBody();
             if (tabsNav) {
                 setTimeout(function () { syncTabsIndicator(tabsNav, false); }, 0);

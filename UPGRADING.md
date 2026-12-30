@@ -1,8 +1,16 @@
-# UPGRADING · v3.4.0
+# UPGRADING · v3.5.0
 
-本文件是**常青升级指南**：当前版本是 v3.4.0。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
+本文件是**常青升级指南**：当前版本是 v3.5.0。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
 [MIGRATION-v3.md](MIGRATION-v3.md)**；再往前的历史版本差异见 [MIGRATION-v2.md](MIGRATION-v2.md)。
 下文各节按版本从新到旧排列，历史小节保留其**当时**的版本号，不要拿它当当前版本。
+
+## 3.4.0 → 3.5.0
+
+覆盖 `tokens.css`、`components.css`、`nvui-api.js`、`tokens.json` 即可；这是修复手势关闭审查缺陷的 MINOR，**默认调用 100% 兼容**（`swipeToClose` 仍默认 `false`），token（113 / 48）、组件类（84）、顶层导出（29）、`!important`（18）、DOM 契约与持久化格式均不变。
+
+- **行为修复（仅 `swipeToClose: true` 启用后生效）**：滑掉后 360ms 内立即重开会 `reset()` 清掉残留 `.is-swiping` / `--nvui-swipe-y`（不再偏移）；把手 `::after` 命中区扩到 56×24（视觉仍 40×4）；误触 click 抑制窗由 600ms 缩短为 120ms 且新 `touchstart` 清零；第二指落下取消手势并回弹；窄屏 `touch-action: none` 改为 `pinch-zoom`（保留双指缩放）。
+- **新增可选 label 键**：`labels.swipeCloseLabel`（默认 `下滑关闭面板`）成为 opt-in 把手的 `aria-label`，与关闭按钮 `labels.closePanelLabel`（默认 `关闭面板`）区分；不传时默认行为即新文案，非中文插件可按 README §13.1 追加英文键值。`DEFAULT_LABELS` 18 → 19 键，既有键默认值逐字节不变。
+- 手写 DOM / 未启用 `swipeToClose` 的下游无需任何迁移；覆盖后可用 `NVUI.selfCheck({ expect: '3.5.0' })` 核对版本，行为回归可跑 `npm run test:swipeclose`。
 
 ## 3.3.2 → 3.4.0
 

@@ -87,21 +87,22 @@ npm run visual:self      # 纯 Node 反向自检（不启动 Chrome）
 
 ---
 
-### 2.5 Mobile Sheet Swipe-Close (v3.4.0)
+### 2.5 Mobile Sheet Swipe-Close (v3.4.0；v3.5.0 扩至 17 项)
 
-`test/v340-swipe-close.spec.js` 覆盖 `createPanel({ swipeToClose: true })` 的手机底部抽屉手势关闭与键盘等价，并验证默认 `false` 时行为零变化。零第三方依赖（复用 `scripts/resolve-browser.js`），通过 CDP `Input.dispatchTouchEvent` 派发真实触摸事件（500×860、`hasTouch: true`；桌面场景 1280×860）。
+`test/v340-swipe-close.spec.js` 覆盖 `createPanel({ swipeToClose: true })` 的手机底部抽屉手势关闭与键盘等价，并验证默认 `false` 时行为零变化。零第三方依赖（复用 `scripts/resolve-browser.js`），通过 CDP `Input.dispatchTouchEvent` 派发真实触摸事件（500×860、`hasTouch: true`；桌面场景 1280×860 与 601px 边界）；快速轻扫（S4）与多指（S16）用页内同步合成 `Touch` / `TouchEvent`，避免真实时钟抖动。
 
 ```bash
-npm run test:swipeclose   # 12 项断言（已接入 test:browser 链末尾）
+npm run test:swipeclose   # 17 项断言（已接入 test:browser 链末尾）
 ```
 
-- **S1 / S9 默认与作用域**：默认把手仍是 `div[aria-hidden="true"]`、面板不带 `.is-swipe-close`、触摸不关闭且 `NVUI.defaults.createPanel.swipeToClose === false`；桌面 1280px 下 opt-in 也不触发（仅 ≤600px 抽屉）。
-- **S2 / S11 键盘等价**：opt-in 把手为 `button`（`aria-label` 取 `closePanelLabel`、可聚焦），Enter / Space / click 均等价关闭；Esc 仍走全局单层调度，只关最上层的手势面板。
-- **S3 / S4 关闭阈值**：手柄缓慢下滑 140px（≥ 96px）关闭，拖动中 `.is-swiping` 且 `--nvui-swipe-y` > 0；标题栏快速轻扫 88px（< 96px、≥ 32px 且 ≥ 0.45px/ms）走速度判据关闭。
+- **S1 / S9 默认与作用域**：默认把手仍是 `div[aria-hidden="true"]`、面板不带 `.is-swipe-close`、触摸不关闭且 `NVUI.defaults.createPanel.swipeToClose === false`；桌面 1280px 与 601px 边界下 opt-in 也不触发（仅 ≤600px 抽屉）。
+- **S2 / S11 / S17 键盘等价与可访问名称**：opt-in 把手为 `button`（`aria-label` 取 `swipeCloseLabel` 默认 `下滑关闭面板`，与关闭按钮 `关闭面板` 区分、可聚焦），`::after` 命中区经 `elementFromPoint` 验证 56×24（上 / 下 / 左 / 右 / 中心均可命中），Enter / Space / click 均等价关闭；Esc 仍走全局单层调度，只关最上层的手势面板；labels 覆盖时把手与关闭按钮各自取值。
+- **S3 / S4 关闭阈值**：手柄缓慢下滑 140px（≥ 96px）关闭，拖动中 `.is-swiping`、`--nvui-swipe-y` > 0 且 `touchmove` 触发 `preventDefault`；标题栏页内合成触摸轻扫 88px（< 96px、≥ 32px 且 ≥ 0.45px/ms）走速度判据关闭，不依赖 wall clock 耗时。
 - **S5 / S6 回弹与轴锁**：44px 慢速下滑松手进入 `.is-swiping-snap`（`--nvui-swipe-y: 0px`）并保持打开，约 360ms 后清理；横向为主 / 向上滑动立即放弃，不进入拖动态。
-- **S7 / S8 / S10 滚动冲突与交互元素**：内容区 `scrollTop = 60` 时下滑不拦截（无 `.is-swiping`，原生滚动把 `scrollTop` 滚回 0）；`scrollTop = 0` 时可关闭；起手落在按钮上不触发。
+- **S7 / S8 / S10 滚动冲突与交互元素**：内容区 `scrollTop = 60` 时下滑不拦截（0 次 `preventDefault`、无 `.is-swiping`，原生滚动把 `scrollTop` 滚回 0）；`scrollTop = 0` 时可关闭；起手落在按钮上不触发。
+- **S13 / S14 / S15 / S16 边界**：滑掉后 360ms 内立即 `open()` 由 `reset()` 清残留样式且面板 `transform: none`；回弹后 250ms 点击把手正常关闭（120ms 抑制窗已过）；CDP `touchCancel` 回弹、保持打开、360ms 后清理；拖动中第二指落下取消手势回弹、不关闭、不留样式。
 - **S12**：全程 0 pageerror / 0 console error。
-- **静态契约**：`test/test-ui-kit.js` 另断言 `swipeToClose` 默认 `false`、按钮把手仅 opt-in 渲染、`.is-swiping` / `.is-swiping-snap` / 窄屏 `touch-action: none` 作用域与阈值常量；`--nvui-swipe-y` 已登记为 JS 运行时几何变量（不进 `tokens.css` / `tokens.json`）。
+- **静态契约**：`test/test-ui-kit.js` 另断言 `swipeToClose` 默认 `false`、按钮把手仅 opt-in 渲染（`labels.swipeCloseLabel`）、`.is-swiping` / `.is-swiping-snap` / 窄屏 `touch-action: pinch-zoom` 作用域、`::after` 命中区、阈值常量（96 / 32 / 0.45 / 6 / 120ms）与重开 `reset()` 接线；`--nvui-swipe-y` 已登记为 JS 运行时几何变量（不进 `tokens.css` / `tokens.json`）；`test/test-labels.js` 锁定 `DEFAULT_LABELS` 19 项。
 
 ---
 

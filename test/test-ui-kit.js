@@ -2534,11 +2534,11 @@ check('nvui-api: createPanel() 函数体不超过复杂度冻结上限（防单�
 
 /* --- 9.8 v3.4.0 移动端底部抽屉下滑关闭：opt-in 契约与静态护栏 --- */
 /*
- * 行为验证见 test/v340-swipe-close.spec.js（12 项，CDP 真实触摸事件）；
+ * 行为验证见 test/v340-swipe-close.spec.js（17 项，CDP 真实触摸事件 + 页内合成触摸）；
  * 这里冻结静态契约，防止后续改动悄悄变成默认行为或绕过窄屏 / reduced-motion 作用域。
  */
 const swipeDefaults = /createPanel:\s*Object\.freeze\(\{[\s\S]*?swipeToClose:\s*false[\s\S]*?\}\)/.test(apiSrc);
-const swipeOptIn = /opts\.swipeToClose === true \? el\('button', 'nvui-sheet-handle', \{ type: 'button', 'aria-label': labels\.closePanelLabel \}\) : el\('div', 'nvui-sheet-handle', \{ 'aria-hidden': 'true' \}\)/.test(apiSrc)
+const swipeOptIn = /opts\.swipeToClose === true \? el\('button', 'nvui-sheet-handle', \{ type: 'button', 'aria-label': labels\.swipeCloseLabel \}\) : el\('div', 'nvui-sheet-handle', \{ 'aria-hidden': 'true' \}\)/.test(apiSrc)
     && /opts\.swipeToClose === true \? createSwipeClose\(/.test(apiSrc);
 check('v3.4.0: swipeToClose 默认 false，把手 DOM 仅在 opt-in 时升级为 button（默认仍为 div[aria-hidden]）',
     swipeDefaults && swipeOptIn,
@@ -2546,21 +2546,24 @@ check('v3.4.0: swipeToClose 默认 false，把手 DOM 仅在 opt-in 时升级为
 
 const swipeDragCss = /\.nvui-panel\.is-swiping\s*\{[^}]*translateY\(var\(--nvui-swipe-y/.test(componentsClean);
 const swipeSnapCss = /\.nvui-panel\.is-swiping-snap\s*\{[^}]*transition:\s*transform/.test(componentsClean);
-const swipeTouchCss = /@media\s*\(max-width:\s*600px\)[\s\S]*?\.nvui-panel\.is-swipe-close\s+\.nvui-sheet-handle,\s*\.nvui-panel\.is-swipe-close\s*>\s*\.nvui-panel-header\s*\{\s*touch-action:\s*none;/.test(componentsClean);
+const swipeTouchCss = /@media\s*\(max-width:\s*600px\)[\s\S]*?\.nvui-panel\.is-swipe-close\s+\.nvui-sheet-handle,\s*\.nvui-panel\.is-swipe-close\s*>\s*\.nvui-panel-header\s*\{\s*touch-action:\s*pinch-zoom;/.test(componentsClean);
+const swipeHitCss = /\.nvui-panel\.is-swipe-close \.nvui-sheet-handle\[type="button"\]::after\s*\{[^}]*top:\s*-8px;[^}]*bottom:\s*-12px;/.test(componentsClean);
 const swipeVarCss = /--nvui-swipe-y/.test(componentsClean);
-const swipeCssOk = swipeDragCss && swipeSnapCss && swipeTouchCss && swipeVarCss;
-check('v3.4.0: 下滑样式限定在状态类 + 窄屏 opt-in 作用域，位移只走 --nvui-swipe-y',
+const swipeCssOk = swipeDragCss && swipeSnapCss && swipeTouchCss && swipeHitCss && swipeVarCss;
+check('v3.4.0/v3.5.0: 下滑样式限定在状态类 + 窄屏 opt-in 作用域，位移只走 --nvui-swipe-y（含 pinch-zoom 与 56×24 命中区）',
     swipeCssOk,
-    JSON.stringify({ drag: swipeDragCss, snap: swipeSnapCss, touchNone: swipeTouchCss, varUse: swipeVarCss }));
+    JSON.stringify({ drag: swipeDragCss, snap: swipeSnapCss, touchPinch: swipeTouchCss, hitArea: swipeHitCss, varUse: swipeVarCss }));
 
 const swipeThresholdsOk = /function createSwipeClose\(ctx\)/.test(apiSrc)
     && /DISTANCE = 96;/.test(apiSrc) && /FLICK_DISTANCE = 32;/.test(apiSrc)
     && /FLICK_VELOCITY = 0\.45;/.test(apiSrc) && /SLOP = 6;/.test(apiSrc)
+    && /SUPPRESS_MS = 120;/.test(apiSrc)
     && /matchMedia\('\(max-width: 600px\)'\)/.test(apiSrc)
-    && /scrollEl\.scrollTop > 0\) return;/.test(apiSrc);
-check('v3.4.0: 手势阈值与作用域常量化（96px / 32px + 0.45px/ms / 6px 轴锁 / <=600px / scrollTop<=0）',
+    && /scrollEl\.scrollTop > 0\) return;/.test(apiSrc)
+    && /if \(swipeClose\) swipeClose\.reset\(\);/.test(apiSrc);
+check('v3.4.0/v3.5.0: 手势阈值与作用域常量化（96px / 32px + 0.45px/ms / 6px 轴锁 / 120ms 抑制 / <=600px / scrollTop<=0 / 重开重置）',
     swipeThresholdsOk,
-    JSON.stringify({ dist: /DISTANCE = 96;/.test(apiSrc), flick: /FLICK_DISTANCE = 32;/.test(apiSrc), vel: /FLICK_VELOCITY = 0\.45;/.test(apiSrc), slop: /SLOP = 6;/.test(apiSrc) }));
+    JSON.stringify({ dist: /DISTANCE = 96;/.test(apiSrc), flick: /FLICK_DISTANCE = 32;/.test(apiSrc), vel: /FLICK_VELOCITY = 0\.45;/.test(apiSrc), slop: /SLOP = 6;/.test(apiSrc), suppress: /SUPPRESS_MS = 120;/.test(apiSrc), reset: /if \(swipeClose\) swipeClose\.reset\(\);/.test(apiSrc) }));
 
 // ==================== 10. ST 扩展模板自洽 ====================
 console.log('\n=== 10. ST 扩展模板自洽 ===');

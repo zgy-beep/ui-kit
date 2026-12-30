@@ -1,6 +1,6 @@
 # SillyTavern 插件 UI Kit · Flat Glass 设计规范
 
-> 版本：**v3.4.0**（2026-12-30）· 设计语言 **Flat Glass（扁平玻璃）** · 零依赖 · 可整目录复用
+> 版本：**v3.5.0**（2026-12-30）· 设计语言 **Flat Glass（扁平玻璃）** · 零依赖 · 可整目录复用
 
 给 SillyTavern 插件用的自包含浮动 UI 设计系统：两个 CSS 文件接入即可获得一致的弹窗、面板、表单、反馈与动效；需要时再加一个零依赖 JS API 生成符合规范的 DOM。**样式层没有运行时；`nvui-api.js` 是可选增强。**
 
@@ -237,11 +237,11 @@ API 生成的 DOM 自动符合 [§12](#12-sillytavern-插件面板布局标准�
 
 ```html
 <!-- 设计令牌与组件样式 -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.4.0/tokens.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.4.0/components.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.5.0/tokens.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.5.0/components.css">
 
 <!-- 可选运行时 API -->
-<script src="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.4.0/nvui-api.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.5.0/nvui-api.js"></script>
 ```
 
 > 三份资源必须锁定**同一个 tag**，避免令牌、样式与运行时版本漂移；CDN 缓存刷新可能略晚于 tag 推送。
@@ -254,7 +254,7 @@ API 生成的 DOM 自动符合 [§12](#12-sillytavern-插件面板布局标准�
 async function ensureNVUI() {
     const W = window.parent || window, D = W.document;
     if (W.NVUI) return W.NVUI;
-    const CDN = 'https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.4.0'; // 三份资源锁同一 tag
+    const CDN = 'https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.5.0'; // 三份资源锁同一 tag
 
     // v2.7.2：先等 CSS 就绪再初始化，否则玻璃探测会在 CSS 缺席时误判为「不支持模糊」
     const loadCss = (id, href) => new Promise((resolve, reject) => {
@@ -1020,7 +1020,7 @@ head.addEventListener('click', () => {
 | 令牌 | 值 | 用途 |
 | :--- | :--- | :--- |
 | `--nvui-z-layer` | `1000000` | 载体档：`dialog.nvui-tl` 自身（非模态 `show()` 不进 top layer，档位必须显式给） |
-| `--nvui-kit-version` | `"3.4.0"` | v2.8.0 起：纯 CSS 下游可读的 kit 版本（与 `package.json` / `NVUI.version` 一致） |
+| `--nvui-kit-version` | `"3.5.0"` | v2.8.0 起：纯 CSS 下游可读的 kit 版本（与 `package.json` / `NVUI.version` 一致） |
 | `--nvui-z-floating` | `1000010` | 悬浮入口与悬浮面板 |
 | `--nvui-z-overlay` | `1000020` | 子浮层：遮罩与弹窗层 |
 | `--nvui-z-tooltip` | `1000030` | 工具提示；吐司载体也取此档 |
@@ -1156,7 +1156,7 @@ head.addEventListener('click', () => {
 | `.nvui-panel-header` / `.nvui-panel-title` | 标题栏；标题用 `fs-2xl` 粗体、单行省略 |
 | `.nvui-panel-actions` / `.nvui-panel-body` | 标题栏右侧操作组；body 是唯一滚动层（隐藏滚动条、`overscroll-behavior: contain`） |
 | `.nvui-panel-footer` / `.nvui-panel-heading` | 可选底部操作区；内容区「分区标题 + 版本徽标」行 |
-| `.nvui-sheet-handle` / `.nvui-bottom-nav` | 手机底部抽屉 40×4 拖拽把手；手机底部图标导航容器（桌面均隐藏）。v3.4.0 起 `createPanel({ swipeToClose: true })` 会把把手升级为可聚焦 `<button>` 并提供下滑关闭（默认仍是 `div[aria-hidden="true"]`，见 §12.11） |
+| `.nvui-sheet-handle` / `.nvui-bottom-nav` | 手机底部抽屉 40×4 拖拽把手；手机底部图标导航容器（桌面均隐藏）。v3.4.0 起 `createPanel({ swipeToClose: true })` 会把把手升级为可聚焦 `<button>`（v3.5.0 起 `aria-label` 取 `labels.swipeCloseLabel`，命中区扩到 56×24）并提供下滑关闭（默认仍是 `div[aria-hidden="true"]`，见 §12.11） |
 | `.nvui-bottom-nav-item` | 底部导航项（`is-active` + `aria-current="page"`） |
 
 ### 7.4 按钮
@@ -1850,12 +1850,13 @@ v2.4.0 是**小版本**：新增宿主模态共存机制与 3 个可选 API，�
 
 **升级动作**：覆盖 CSS 与 `nvui-api.js`（新 API 全部为增量，旧代码无需修改）；宿主用 `showModal()` 时 kit 自动让位，业务无需改动；运行 `npm test`。
 
-### 10.10 v2.4.0 → v3.4.0 升级速查
+### 10.10 v2.4.0 → v3.5.0 升级速查
 
-从 v2.4.0 及更早版本升到当前 v3.4.0，按版本顺序做这几件事即可。**v2.4 → v2.9 全是覆盖文件即可（无破坏性变更）；v3.0.0 是 MAJOR，有四类契约变更；v3.1.0 移除了 v3.0 的尺寸过渡开关**，最小动作是「覆盖 4 资产 + 跑一次 `downstream-check`」，完整步骤见 [MIGRATION-v3.md](MIGRATION-v3.md) 与 [UPGRADING.md](UPGRADING.md)。
+从 v2.4.0 及更早版本升到当前 v3.5.0，按版本顺序做这几件事即可。**v2.4 → v2.9 全是覆盖文件即可（无破坏性变更）；v3.0.0 是 MAJOR，有四类契约变更；v3.1.0 移除了 v3.0 的尺寸过渡开关**，最小动作是「覆盖 4 资产 + 跑一次 `downstream-check`」，完整步骤见 [MIGRATION-v3.md](MIGRATION-v3.md) 与 [UPGRADING.md](UPGRADING.md)。
 
 | 版本 | 类型 | 你需要做什么 |
 | :--- | :--- | :--- |
+| **v3.5.0** | 小版本 | 覆盖 4 资产即可，既有调用 100% 兼容：修复 v3.4.0 手势关闭审查缺陷 —— 把手 `aria-label` 改用新增可选 label 键 `labels.swipeCloseLabel`（默认 `下滑关闭面板`，与关闭按钮区分）、`::after` 把触控命中区扩到 56×24、`touch-action: pinch-zoom` 保留双指缩放、误触 click 抑制窗 600ms → 120ms 且新 `touchstart` 清零、第二指落下取消手势回弹、滑掉后立即重开 `reset()` 清残留位移；新增 5 项浏览器断言（共 17 项）；tokens 113 / 48、组件类 84、顶层导出 29、`!important` 18 不变。 |
 | v2.5.0 | 小版本 | 可选：`createPanel({ persist })` 开启布局持久化（尺寸 / tab / 折叠，250ms 防抖，`localStorage` 键 `nvui_state_<id>`，可插拔 StorageAdapter）；可选 `themeToggle` 头部主题切换与 `panel.showUpdate()` 更新胶囊；面板默认宽度 880 → 720px。既有调用不加参数也正常。 |
 | v2.6.0 | 小版本 | 可选：`.nvui-checkbox` 独立复选框（批量选择）；宿主表单隔离层自动生效（`dialog.nvui-tl` / `.nvui-panel` 内 7 条有界 `!important`，修复浅色「深底深字」）；`innerHTML` 注入的折叠条用 `panel.trackAccordion()` / `panel.adoptAccordions()` 接入持久化（默认不接管点击，传 `{ bind: true }` 才绑定）。 |
 | v2.7.0 | 小版本 | 可选：自定义普通容器加 `.nvui-form-scope` 复用表单隔离；修复 `optgroup` 主题配色、焦点陷阱与宿主模态期间 Esc。组件类 79 → 80。 |
@@ -1934,6 +1935,7 @@ v2.4.0 是**小版本**：新增宿主模态共存机制与 3 个可选 API，�
 
 | 版本 | 日期 | 类型 | 一句话摘要 |
 | :--- | :--- | :--- | :--- |
+| v3.5.0 | 2026-12-30 | 小版本 | 手势关闭审查修复：把手 `aria-label` 改取 `labels.swipeCloseLabel`（默认 `下滑关闭面板`）、`::after` 命中区 56×24、`touch-action: pinch-zoom`、回弹后 120ms 短窗抑制 click（新 `touchstart` 清零）、第二指落下取消手势回弹、重开 `reset()` 清残留位移；默认关闭行为零变化（回归 17 项）。 |
 | v3.4.0 | 2026-12-30 | 小版本 | 移动端底部抽屉下滑关闭（opt-in）：`createPanel({ swipeToClose: true })`，把手升级为可聚焦 `<button>`（Enter / Space / click / Esc 等价关闭）；阈值 96px 或 32px + 0.45px/ms、6px 轴锁、≤600px 单指触摸、内容区 `scrollTop > 0` 不拦截；默认关闭行为零变化（4 资产仅新增 opt-in 控制器，tokens / 导出 / `!important` 不变）。 |
 | v3.3.2 | 2026-12-30 | 补丁 | ST 1.20.2 宿主实机回归：`test:host` 35/35 + 19/19（Fast UI 回退 / 玻璃两分支），`test:e2e --require-host` 58/58（0 skipped）；新增 `host/host-ready.js` 弹窗清理，`smoke-deep` 失败退出码 1（4 资产运行语义零变化）。 |
 | v3.3.1 | 2026-12-30 | 补丁 | 四态视觉回归冒烟（dark / light / solid / glass）：新增 `test/visual.spec.js` 9 项断言 + 入库基线 `test/visual-baseline.json`，`test:visual` / `visual:update` / `visual:self`（4 资产运行语义零变化）。 |
@@ -2030,7 +2032,7 @@ v2.4.0 是**小版本**：新增宿主模态共存机制与 3 个可选 API，�
 | :--- | :--- | :--- |
 | 遮罩 | `.nvui-overlay.is-panel` | `align-items: flex-end` + `padding: 0`，从底部推入 |
 | 面板 | `.nvui-panel` | 宽 100%、固定高 `92dvh`、仅上圆角（底部抽屉） |
-| 拖拽把手 | `.nvui-sheet-handle` | 40×4 居中把手；默认 `div[aria-hidden="true"]` 纯视觉，`createPanel({ swipeToClose: true })` 时升级为可聚焦 `<button>` 并接管下滑关闭（见 §12.11） |
+| 拖拽把手 | `.nvui-sheet-handle` | 40×4 居中把手；默认 `div[aria-hidden="true"]` 纯视觉，`createPanel({ swipeToClose: true })` 时升级为可聚焦 `<button>`（命中区 56×24）并接管下滑关闭（见 §12.11） |
 | 标题栏 | `.nvui-panel-header` | 减 padding、去底边 |
 | 分区导航 | 顶部 `.nvui-tabs` 隐藏 | 导航交给底部 `.nvui-bottom-nav` |
 | 内容区 | `.nvui-panel-body` | 唯一滚动层 |
@@ -2051,7 +2053,7 @@ v2.4.0 是**小版本**：新增宿主模态共存机制与 3 个可选 API，�
 | `.nvui-resize` | **v2.9.0 新增**：右下角调尺寸手柄（`role="separator"` + `aria-valuenow/valuemin/valuemax/valuetext` + `tabindex="0"`）。仅 `createPanel({ resizable: true })` 生成；拖拽走 Pointer Events，键盘走方向键 / Shift / Home，焦点环用 `--nvui-focus-ring-*`。指针拖拽与键盘通过 `persist.setSize()` 写入目标尺寸并交回 `applyClamping()`（v3.0.0 起尺寸载体为 CSS 变量 `--nvui-panel-w` / `--nvui-panel-h`，不再写内联 px），与 `setSize()` 共用同一套钳制 / 持久化路径 |
 | `.nvui-panel-footer` | 可选底部操作区：右对齐按钮组，顶部直线分隔，`flex-shrink:0` |
 | `.nvui-panel-heading` | 内容区顶部「分区标题 + 版本徽标」行；内部 `.nvui-section-title` 占满剩余宽度 |
-| `.nvui-sheet-handle` | 仅手机显示的拖拽把手：40×4、pill 圆角；桌面 `display:none`；默认 `aria-hidden="true"`。v3.4.0 起 `createPanel({ swipeToClose: true })` 渲染为 `<button type="button" aria-label="关闭面板">`，并提供 `.is-swiping` / `.is-swiping-snap` 拖动态与 `--nvui-swipe-y` 实时位移 |
+| `.nvui-sheet-handle` | 仅手机显示的拖拽把手：40×4、pill 圆角；桌面 `display:none`；默认 `aria-hidden="true"`。v3.4.0 起 `createPanel({ swipeToClose: true })` 渲染为 `<button type="button" aria-label="{labels.swipeCloseLabel}">`（默认 `下滑关闭面板`，v3.5.0 起与关闭按钮区分；`::after` 把命中区扩到 56×24），并提供 `.is-swiping` / `.is-swiping-snap` 拖动态与 `--nvui-swipe-y` 实时位移 |
 | `.nvui-bottom-nav` | 仅手机显示的底部图标导航：`display:flex; justify-content:space-around`，顶部发丝线，含 safe-area 内边距；桌面 `display:none` |
 | `.nvui-bottom-nav-item` | 底部导航项：`<button>` + 图标 + 极短文字；未激活 `--nvui-text-2`、激活 `--nvui-text`；`:active` 缩放 0.96；`:focus-visible` 内缩焦点环 |
 
@@ -2251,7 +2253,7 @@ function setupPanelNav(panelEl, controller) {
 - 桌面 tabs：`role="tablist"` / `role="tab"` / `role="tabpanel"` + `aria-selected` + `aria-controls` + `tabIndex=0/-1`（沿用 §7.7）。
 - 手机底部导航：`<nav aria-label="面板分区（手机）">` + `<button>`；当前项 `aria-current="page"`，切换时同步增删。
 - 焦点管理沿用 [§2.3](#23-弹窗骨架含浮层载体)：打开移入面板（优先主按钮 / 标题 `tabindex="-1"`）、Tab / Shift+Tab 焦点陷阱、关闭归还触发元素。
-- `.nvui-sheet-handle` 默认是纯视觉元素：`aria-hidden="true"`，不要给它 tabindex；用 `createPanel({ swipeToClose: true })` 时 kit 把它渲染成带 `aria-label` 的 `<button>`，Enter / Space / click 与全局 Esc 等价关闭（见 §12.11）。若自行实现下滑关闭，也必须同时提供按钮 / Esc 等价关闭方式。
+- `.nvui-sheet-handle` 默认是纯视觉元素：`aria-hidden="true"`，不要给它 tabindex；用 `createPanel({ swipeToClose: true })` 时 kit 把它渲染成带 `aria-label`（取 `labels.swipeCloseLabel`，默认 `下滑关闭面板`，与关闭按钮 `关闭面板` 区分）的 `<button>`，命中区由 `::after` 扩到 56×24，Enter / Space / click 与全局 Esc 等价关闭（见 §12.11）。若自行实现下滑关闭，也必须同时提供按钮 / Esc 等价关闭方式。
 - 所有交互元素都要有 `:focus-visible` 焦点环（kit 通过 `--nvui-focus-ring-*` token 统一，当前为单圈 2px 整数像素）。
 - 手机底部导航点击区域 ≥ 44px 高（组件默认 padding + 图标 + 文字已满足）；不要用 `title` 代替可见文字。
 
@@ -2277,21 +2279,23 @@ function setupPanelNav(panelEl, controller) {
 - 不要复刻参考图的青色 / 他插件皮肤：视觉只使用 Kit 的紫色 Flat Glass 令牌。
 - 不要在面板里用裸 `position: fixed` 子元素：必须走 `dialog.nvui-tl` 顶层载体（§8 红线）。
 
-### 12.11 手机抽屉下滑关闭（v3.4.0，opt-in）
+### 12.11 手机抽屉下滑关闭（v3.4.0 引入 / v3.5.0 修复，opt-in）
 
-**设计决议**：做，但只作为 `createPanel({ swipeToClose: true })` 的可选能力，默认 `false` —— 既有面板 DOM、样式与键盘行为零变化；手机用户习惯底部抽屉「下滑即关」，但没有 opt-in 时把标题栏 / 滚动区拖拽交给原生滚动更安全。实现为 `nvui-api.js` 里的独立控制器 `createSwipeClose(ctx)`，在 `createPanel` 只保留两行接线，函数体仍保持在复杂度冻结上限内。
+**设计决议**：做，但只作为 `createPanel({ swipeToClose: true })` 的可选能力，默认 `false` —— 既有面板 DOM、样式与键盘行为零变化；手机用户习惯底部抽屉「下滑即关」，但没有 opt-in 时把标题栏 / 滚动区拖拽交给原生滚动更安全。实现为 `nvui-api.js` 里的独立控制器 `createSwipeClose(ctx)`，在 `createPanel` 只保留两行接线，函数体仍保持在复杂度冻结上限内。v3.5.0 针对审查发现的 2 个 P2 + 4 个 P3 缺陷做行为修复：滑掉后立即重开残留位移、把手 40×4 命中区过小、回弹后 600ms 误触窗过长、把手与关闭按钮可访问名称重复、`touch-action: none` 禁用双指缩放。
 
 | 维度 | 规则 |
 | :--- | :--- |
 | 启用条件 | `createPanel({ swipeToClose: true })`（默认 `false`）；仅 `@media (max-width: 600px)` 抽屉布局 + **单指触摸**，鼠标 / 多指 / 桌面（>600px）不参与 |
 | 起手区域 | 把手、标题栏非交互区，或内容区且最近滚动容器在顶部（`scrollTop <= 0`）；命中 `button, a[href], input, select, textarea, label, [contenteditable="true"], .nvui-resize` 不拦截 |
-| 轴锁 | 6px 轴锁：横向为主或向上滑动立即放弃；锁定前不 `preventDefault`（轻触与原生滚动保持原样），锁定后 `touchmove` 才拦住滚动 |
+| 轴锁 | 6px 轴锁：横向为主或向上滑动立即放弃；锁定前不 `preventDefault`（轻触与原生滚动保持原样），锁定后 `touchmove` 才拦住滚动；拖动中第二指落下立即取消手势并回弹（不关闭、不留样式） |
 | 关闭判据 | 下滑距离 ≥ **96px**；或下滑 ≥ **32px** 且平均速度 ≥ **0.45px/ms**（快速轻扫） |
 | 未达阈值 / `touchcancel` | 回弹（`.is-swiping-snap` 过渡回 0，约 360ms 后清理），面板保持打开 |
 | 滚动冲突 | 内容区 `scrollTop > 0` 时由原生滚动接管，不进入拖动态；回到顶部后下滑才关闭；`overscroll-behavior` 由既有面板样式约束 |
 | 视觉反馈 | 拖动中面板 `.is-swiping`，JS 每帧只写 `--nvui-swipe-y`（CSS `translateY` 读取），不写内联 `.style.width/height`；`prefers-reduced-motion` 下回弹过渡由既有降级块归零 |
-| 键盘等价 | Esc 仍走全局单层调度（多面板只关最上层）；opt-in 时把手是 `<button type="button" aria-label="关闭面板">`，可 Tab 聚焦、Enter / Space / 点击等价关闭；拖动结束后 600ms 抑制误触 click |
-| 清理 | 关闭后 360ms 移除 `.is-swiping` / `.is-swiping-snap` 与 `--nvui-swipe-y`；`destroy()` 同步解绑触摸监听与定时器 |
+| 键盘等价 / 可访问名称 | Esc 仍走全局单层调度（多面板只关最上层）；opt-in 时把手是 `<button type="button" aria-label="{labels.swipeCloseLabel}">`（默认 `下滑关闭面板`，与关闭按钮 `labels.closePanelLabel` 默认 `关闭面板` 区分，读屏可分辨），可 Tab 聚焦、Enter / Space / 点击等价关闭；松手后仅 **120ms** 短窗抑制残影 click，新的 `touchstart` 立即清零，不再吞掉之后的正常点击 |
+| 触控目标 | 把手视觉色条仍 40×4，opt-in 时用 `::after` 把真实命中区扩到 **56×24**（上下左右各外扩，满足 WCAG 2.5.8 24px 最小触控目标） |
+| 双指缩放 | 把手与标题栏 opt-in 窄屏规则为 `touch-action: pinch-zoom`：禁用单指平移（由 JS 接管），保留双指缩放，不违背 WCAG 1.4.4 |
+| 清理 | 关闭后 360ms 移除 `.is-swiping` / `.is-swiping-snap` 与 `--nvui-swipe-y`；再次 `open()` 立即 `reset()` 清掉任何残留位移与抑制窗（滑掉后立即重开不再偏移）；`destroy()` 同步解绑触摸监听与定时器 |
 
 ```js
 NVUI.createPanel({
@@ -2302,7 +2306,7 @@ NVUI.createPanel({
 });
 ```
 
-回归：`npm run test:swipeclose`（`test/v340-swipe-close.spec.js` 12 项，CDP 真实触摸事件覆盖默认关闭 / 键盘等价 / 距离与速度阈值 / 回弹 / 横向与向上 / 滚动冲突 / 内容区顶部 / 交互元素 / 桌面视口 / Esc 单层调度 / 零报错）；静态契约由 `test/test-ui-kit.js` 冻结（默认 `false`、按钮仅 opt-in、窄屏与 `--nvui-swipe-y` 作用域）。
+回归：`npm run test:swipeclose`（`test/v340-swipe-close.spec.js` 17 项，CDP 真实触摸事件 + 页内同步合成触摸覆盖默认关闭 / 键盘等价与 56×24 命中区 / 距离与速度阈值 / 回弹 / 横向与向上 / 滚动冲突 / 内容区顶部 / 交互元素 / 桌面与 601px 边界 / Esc 单层调度 / 滑掉后立即重开 reset / 回弹后 250ms 点击把手 / `touchcancel` / 第二指落下 / labels 覆盖 / 零报错）；静态契约由 `test/test-ui-kit.js` 冻结（默认 `false`、按钮仅 opt-in、窄屏 `pinch-zoom` 与 `--nvui-swipe-y` 作用域、`::after` 命中区、120ms 抑制与重开 `reset()`）。
 
 ---
 
@@ -2336,7 +2340,7 @@ NVUI.createPanel({
 ```js
 // Node（测试 / 构建期静态生成；不触发 DOM）
 const NVUI = require('./nvui-api.js');
-console.log(NVUI.version);            // 与 package.json 一致（当前 3.4.0）
+console.log(NVUI.version);            // 与 package.json 一致（当前 3.5.0）
 console.log(typeof NVUI.createPanel); // 'function'
 ```
 
@@ -2397,7 +2401,7 @@ console.log(typeof NVUI.createPanel); // 'function'
 | `focusFallback` | 焦点归还兜底：CSS 选择器或元素。触发元素不可聚焦时（如 ST 的 wand 菜单点击后自动收起）焦点落到它 |
 | `resizable` | **v2.9.0 新增**，默认 `false`。`true` 时右下角出现 `.nvui-resize` 手柄：可拖拽，也可键盘操作（方向键 ±8px、Shift ±32px、Home 复位到默认宽 + 高度自适应）。所有尺寸写入都经 `applyClamping()`，钳制 / 移动端回退 / 持久化（含 `size: 'width-only'`）语义与 `setSize()` 完全一致 |
 | `labels` | **v3.2.0 新增**，可配置的 ARIA / 内置文案对象（键见下方「可配置 ARIA / 内置文案」）；未提供或非法值逐项回退 `NVUI.config.labels` → 内置默认中文 |
-| `swipeToClose` | **v3.4.0 新增**，默认 `false`。`true` 时为手机底部抽屉（≤600px）启用下滑 / 快速轻扫关闭；把手由 `div[aria-hidden]` 升级为可聚焦 `<button>`（`aria-label` 取 `labels.closePanelLabel`），阈值、轴锁、滚动冲突与键盘等价见 §12.11；桌面与默认行为完全不变 |
+| `swipeToClose` | **v3.4.0 新增**，默认 `false`。`true` 时为手机底部抽屉（≤600px）启用下滑 / 快速轻扫关闭；把手由 `div[aria-hidden]` 升级为可聚焦 `<button>`（`aria-label` 取 `labels.swipeCloseLabel`，v3.5.0 起默认 `下滑关闭面板`，命中区 56×24），阈值、轴锁、滚动冲突与键盘等价见 §12.11；桌面与默认行为完全不变 |
 
 **控制器方法**：`id` / `dialog` / `overlay` / `panel` / `body` / `tabs` / `bottomNav` 节点，以及
 `open()` / `close()` / `destroy()` / `setTab(key)` / `syncIndicator()` / `addNode(key, node)` /
@@ -2460,6 +2464,7 @@ settings.layoutState = NVUI.migrateStateV1toV2(old) || old;
 | `themeToDarkLabel` | `'切换为深色主题'` | 当前浅色时的主题按钮 `aria-label` |
 | `themeToLightLabel` | `'切换为浅色主题'` | 当前深色时的主题按钮 `aria-label` |
 | `closePanelLabel` | `'关闭面板'` | 关闭按钮 `aria-label` |
+| `swipeCloseLabel` | `'下滑关闭面板'` | **v3.5.0 新增**：`swipeToClose: true` 时把手 `<button>` 的 `aria-label`（与关闭按钮区分，读屏可分辨） |
 | `tabsLabel` | `'面板分区'` | 顶部标签导航 `aria-label` |
 | `bottomNavLabel` | `'面板分区（手机）'` | 手机底部导航 `aria-label` |
 | `resizeLabel` | `'调整面板尺寸（方向键调整，Shift 加速，Home 复位）'` | 调尺寸手柄 `aria-label` |
@@ -2482,6 +2487,7 @@ NVUI.config.labels = {
     themeToDarkLabel: 'Switch to dark theme',
     themeToLightLabel: 'Switch to light theme',
     closePanelLabel: 'Close panel',
+    swipeCloseLabel: 'Swipe down to close panel',
     tabsLabel: 'Panel sections',
     bottomNavLabel: 'Panel sections (mobile)',
     resizeLabel: 'Resize panel (arrow keys, Shift to speed up, Home to reset)',
@@ -2533,7 +2539,7 @@ panel.open();
 {
   "schema": 2,
   "name": "sillytavern-nvui-kit-tokens",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "description": "SillyTavern UI Kit 设计令牌机器可读镜像（由 tokens.css 生成，勿手改）。dark = 深色默认，light = .nvui-theme-light 覆盖。",
   "generatedFrom": "tokens.css",
   "meta": { "--nvui-bg": { "group": "表面 / 背景", "type": "color", "description": "面板底色" } },
