@@ -11,7 +11,7 @@
 | `npm run test:v280` | `test-v280-features.js` | v2.8.x 功能契约（selfCheck / defaults / force 玻璃） |
 | `npm run test:compat` | `test-compat-matrix.js` | 兼容矩阵硬门禁：README §11.5 当前大版本线那行 ↔ `manifest.minimum_client_version` ↔ `package.json engines.node` ↔ `checkCompatibility` / `migrateStateV1toV2` 四方自洽 |
 | `npm run tokens:check` | `scripts/tokens-v1-to-v2.js --check` | `tokens.json` schema 2 元信息与 `tokens.css` 注释是否漂移（`tokens:migrate` 重新生成） |
-| `npm run verify:release` | `scripts/verify-release.js` | 发布一致性：版本自洽、模板 MD5、CDN tag、CHANGELOG / README 时间线；`--self-test` 做反向验证 |
+| `npm run verify:release` | `scripts/verify-release.js` | 发布一致性：10 处版本声明 + AI-GUIDE 头 / UPGRADING 当前版本 / package-lock 两处 / preview 徽标、模板 MD5、CDN tag、CHANGELOG / README 时间线；`--self-test` 18 项反向验证 |
 | `npm run test:perf` | `perf.spec.js` | 性能基线 + 体积预算（7 项：gzip 预算 / 生命周期 / 玻璃同步 / 宿主模态变更流 / 多面板 / 零错误）；`verify:all` 浏览器段第 11 步 |
 
 ## 2. 浏览器 spec（需 Chrome + `playwright-core`，无需 ST 宿主）

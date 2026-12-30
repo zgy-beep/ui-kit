@@ -2507,6 +2507,40 @@ if (tplMissing.length === 0) {
         && readText(FILES.aiGuide).includes('focusFallback'));
 }
 
+// ==================== 发布门禁反向断言（verify:release） ====================
+{
+    const releaseGate = require('../scripts/verify-release.js');
+    const self = releaseGate.runSelfTest();
+    check('verify:release 自检：基线 0 失败，版本源逐项写错必红',
+        self.failures.length === 0 && self.passed === self.total && self.total >= 18,
+        JSON.stringify({ passed: self.passed, total: self.total, failures: self.failures }));
+    const base = {
+        tokensCss: 'ui-kit v9.9.9 --nvui-kit-version: 9.9.9;',
+        componentsCss: 'ui-kit v9.9.9',
+        apiSrc: "var VERSION = '9.9.9';",
+        tokensJson: JSON.stringify({ version: '9.9.9' }),
+        readme: '版本：**v9.9.9**',
+        preview: 'UI Kit v9.9.9 >v9.9.9<',
+        aiGuide: '版本：**v9.9.9**',
+        changelog: '## v9.9.9',
+        upgrading: '# UPGRADING · v9.9.9\n当前版本是 v9.9.9。',
+        packageLock: JSON.stringify({ version: '9.9.9', packages: { '': { version: '9.9.9' } } }),
+    };
+    const mutations = [
+        ['AI-GUIDE 头部', (s) => { s.aiGuide = '版本：**v9.9.8**'; }],
+        ['UPGRADING 当前版本', (s) => { s.upgrading = s.upgrading.replace('当前版本是 v9.9.9', '当前版本是 v9.9.8'); }],
+        ['package-lock.json', (s) => { const l = JSON.parse(s.packageLock); l.version = '9.9.8'; s.packageLock = JSON.stringify(l); }],
+        ['preview 徽标', (s) => { s.preview = s.preview.replace('>v9.9.9<', '>v9.9.8<'); }],
+    ];
+    check('verify:release 覆盖 AI-GUIDE / UPGRADING / package-lock / preview 徽标（写错必红）',
+        releaseGate.checkVersionSources(base, '9.9.9').failures.length === 0
+        && mutations.every(([, mutate]) => {
+            const src = Object.assign({}, base);
+            mutate(src);
+            return releaseGate.checkVersionSources(src, '9.9.9').failures.length > 0;
+        }));
+}
+
 // ==================== 组件大小与间距标准（独立守护文件，随 npm test 一起执行） ====================
 require('./test-layout-standard.js');
 
