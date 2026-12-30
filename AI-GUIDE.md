@@ -1,6 +1,6 @@
 # AI 协作设计指南 · 用 SillyTavern NVUI Kit 规范设计面板
 
-> 版本：**v3.1.7** · 适用对象：SillyTavern 插件开发者、其它软件项目、以及被要求「按规范生成/修改界面」的 AI 编码助手。
+> 版本：**v3.2.0** · 适用对象：SillyTavern 插件开发者、其它软件项目、以及被要求「按规范生成/修改界面」的 AI 编码助手。
 > 配套文件：[tokens.css](tokens.css)（设计令牌）、[components.css](components.css)（组件样式）、[README.md](README.md)（完整规范）、[nvui-api.js](nvui-api.js)（零依赖运行时 API）、[tokens.json](tokens.json)（令牌机器可读镜像）、[test/test-ui-kit.js](test/test-ui-kit.js)（规范守护测试）、[test/test-layout-standard.js](test/test-layout-standard.js)（组件大小与间距标准守护）。
 
 本文档回答两个问题：
@@ -122,7 +122,7 @@ var panel = NVUI.createPanel({
 - `destroy`：面板销毁时的清理回调（解绑业务监听、清理定时器）。
 - 面板需彻底移除时调用 `panel.destroy()`：移除 DOM、注销全局 Esc 监听、触发 `destroy` 回调。
 
-> **单文件 / 酒馆助手脚本提示**：若是单文件用户脚本（不能拷贝本地文件夹），可通过 CDN 动态加载样式与 JS API（`https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.1.7/nvui-api.js`，完整配方见 `README.md` §2.1.3），然后同样使用 `NVUI.createPanel` 生成。令牌、样式与运行时应锁定同一个 `v3.1.7` tag。
+> **单文件 / 酒馆助手脚本提示**：若是单文件用户脚本（不能拷贝本地文件夹），可通过 CDN 动态加载样式与 JS API（`https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.2.0/nvui-api.js`，完整配方见 `README.md` §2.1.3），然后同样使用 `NVUI.createPanel` 生成。令牌、样式与运行时应锁定同一个 `v3.2.0` tag。
 
 > **ST 扩展直接开箱用**：`st-extension-template/` 是一份已在本机真实 ST 宿主验证过的扩展骨架
 > （`manifest.json` / `index.js` / `style.css` + `ui-kit/`）。复制到
@@ -362,7 +362,7 @@ async function checkGitHubRelease() {
     'use strict';
 
     // 1. 动态载入 Flat Glass 样式与运行时（国内高速 CDN）
-    const CDN_BASE = 'https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.1.7';
+    const CDN_BASE = 'https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.2.0';
     const appendCss = (href) => {
         const link = document.createElement('link');
         link.rel = 'stylesheet'; link.href = href;
@@ -487,7 +487,7 @@ async function checkGitHubRelease() {
 ### 4.2 审查/修改现有界面
 
 ```text
-请按「SillyTavern NVUI Kit v3.1.7」规范审查下面的插件界面代码：
+请按「SillyTavern NVUI Kit v3.2.0」规范审查下面的插件界面代码：
 - 列出违反项（类名/token/宿主红线/a11y/动效降级/布局标准），按 README 章节标注依据；
 - 给出最小 diff 修复（不要整体重写），保持既有功能；
 - 特别检查：是否用了 showModal/裸 fixed、是否双导航/双滚动层、是否有硬编码颜色或 emoji、折叠展开是否改变面板外框、标签页是否重建 DOM；
@@ -497,7 +497,7 @@ async function checkGitHubRelease() {
 ### 4.3 迁移其它软件
 
 ```text
-把项目 X 的界面迁移到 SillyTavern NVUI Kit v3.1.7：
+把项目 X 的界面迁移到 SillyTavern NVUI Kit v3.2.0：
 - 复制 tokens.css / components.css / nvui-api.js / tokens.json；
 - 将品牌色映射到 --nvui-accent*（只改 token，不改组件规则）；
 - 按「面板布局标准」重组设置页（电脑居中 / 手机底部抽屉）；
@@ -511,7 +511,7 @@ async function checkGitHubRelease() {
 
 | API | 说明 |
 | :--- | :--- |
-| `NVUI.version` | Kit/API 版本（3.1.7） |
+| `NVUI.version` | Kit/API 版本（3.2.0） |
 | `NVUI.getToken(name)` | 读取当前作用域的设计令牌值 |
 | `NVUI.setTheme('light'|'dark'|'auto', { solid })` | 切换浅色 / 深色 / **跟随系统**（v2.9.0）与实心扁平模式（只切类名）。`'auto'` = `prefers-color-scheme` 或宿主已有的 `.nvui-theme-light` 任一为浅即浅色，系统变更同帧生效；显式 light/dark 会摘掉 auto 监听 |
 | `NVUI.selfCheck({ expect })` | 运行时自检：版本 / CSS / 玻璃 / 载体 z / 宿主模态 / issues |
@@ -532,12 +532,14 @@ async function checkGitHubRelease() {
 | `NVUI.progress({ value, variant, indeterminate })` | 进度条（返回元素带 `setValue`） |
 | `persist.size: 'width-only'` | v2.9.0（GH-#18 B3）尺寸持久化第三态：只记宽，`height` 恒 `null`、最大化不记；`true` / `false` 行为不变。非法字符串按 `true` 处理并告警 |
 | `panel.getLayoutState()` / `panel.setLayoutState(state, { silent })` | v2.9.0（GH-#18 B1）布局状态读写：get 返回 `{ version: 2, size: { w, h, mode }, tab, accordion }` 游离副本（无 `timestamp`，v3.0.0 起为 v2 形状），set 只写内存 + 一次落盘（不切换当前视图）；`silent: true` 不写存储；`persist` 关掉的维度强制 `null`。set 接受 v1 / v2 两种入参 |
-| `NVUI.createPanel(options)` | 完整面板（见 §2.2），支持 persist/themeToggle/onThemeChange/update/width/**glass** 等，返回 `{ open, close, destroy, setTab, syncIndicator, addSwitch, addInput, addAccordion, addProgress, addNode, addSectionTitle, showUpdate, trackAccordion, adoptAccordions, clearLayoutState, getLayoutState, setLayoutState, setSize, setMaximized, setGlassMode, getGlassState }` |
+| `NVUI.createPanel(options)` | 完整面板（见 §2.2），支持 persist/themeToggle/onThemeChange/update/width/**glass**/**labels** 等，返回 `{ open, close, destroy, setTab, syncIndicator, addSwitch, addInput, addAccordion, addProgress, addNode, addSectionTitle, showUpdate, trackAccordion, adoptAccordions, clearLayoutState, getLayoutState, setLayoutState, setSize, setMaximized, setGlassMode, getGlassState }` |
 | `panel.trackAccordion(node, id?, options?)` | 接管 `innerHTML` 注入的**单个** `.nvui-acc`（v2.6.0，GitHub #11）。默认**不**绑点击，`{ bind: true }` 才由 kit 提供开合；返回实际 id，幂等；键按**原始字符串**保存（中文 / 非 ASCII 不折叠，`__proto__` 等特殊键安全）；显式 / DOM / data 键被活动节点占用时告警并返回 `null`（自动键才追加序号）；非 `.nvui-acc` / 跨面板返回 `null` |
 | `panel.adoptAccordions(root, options?)` | 批量接管容器内 `.nvui-acc`（含 root 自身），返回本次新增数量；重复调用返回 `0`；拒绝 `document` / `body` |
-| `NVUI.showToast({ message, type, duration, icon })` | 吐司通知（自动建独立载体、自动清理） |
+| `NVUI.showToast({ message, type, duration, icon, labels })` | 吐司通知（自动建独立载体、自动清理；`labels` 可配置 `toastLayerLabel` / `closeToastLabel`） |
 
 > API 是**可选**的：不用 JS 时，手写 DOM + CSS 同样有效；API 只是把布局标准与无障碍细节固化成可复用函数。
+
+> **可配置 ARIA / 内置文案（v3.2.0）**：`createPanel({ labels })` / `showToast({ labels })` / `NVUI.config.labels`（优先级从左到右）可覆盖 18 个 ARIA 与内置文案，键名如 `closePanelLabel`、`themeToDarkLabel`、`tabsLabel`；模板占位符 `{title}` / `{w}` / `{h}` / `{version}` 由 kit 替换。默认中文逐字节不变，非空字符串才生效，非法值回退。完整键表与英文示例见 README §13.1「可配置 ARIA / 内置文案」。
 
 ---
 
@@ -553,7 +555,8 @@ async function checkGitHubRelease() {
 
 ### 6.2 历史版本与兼容基准
 
-- 当前：**v3.1.7**（PATCH：发布门禁与文档对齐 —— `verify:release` 增加 AI-GUIDE 头部 / UPGRADING 当前版本 / package-lock 两处 / preview 徽标校验与 18 项反向自检；修正 README resize 尺寸描述、探针路径与令牌数；4 资产运行语义零变化，tokens 112）。
+- 当前：**v3.2.0**（MINOR：可配置 ARIA / 内置文案 —— `createPanel({ labels })` / `showToast({ labels })` / `NVUI.config.labels` 可覆盖 18 个文案键，默认中文逐字节不变；新增 `test-labels.js` 6 项 Node 单测与 `v320-labels.spec.js` 6 项浏览器断言；tokens 112 / 顶层导出 29 不变）。
+- 上一版：**v3.1.7**（PATCH：发布门禁与文档对齐 —— `verify:release` 增加 AI-GUIDE 头部 / UPGRADING 当前版本 / package-lock 两处 / preview 徽标校验与 18 项反向自检；修正 README resize 尺寸描述、探针路径与令牌数；4 资产运行语义零变化，tokens 112）。
 - 上一版：**v3.1.6**（PATCH：CI 浏览器段落地 —— GitHub Actions 新增 `browser` job，安装与 `playwright-core` 匹配的 Chromium 并跑完整 `verify:all`，浏览器 / 压力 / e2e / 性能基线不再静默 SKIP；4 个运行资产运行语义零变化，tokens 112）。
 - 上一版：**v3.1.5**（PATCH：低端 / 软件合成环境玻璃与动效降级实测收口 —— 补充 README §13.6 数据与降级建议、新增 `test/probe/perf-lowend-frames.js` 复现探针；4 个运行资产运行语义零变化，tokens 112）。
 - 上一版：**v3.1.4**（PATCH：性能热路径优化 —— 宿主模态观察器合并扫描、玻璃就绪判定缓存 `getComputedStyle` 读取；新增 `test/perf.spec.js` 性能基线与 gzip 体积预算门禁、`test/v314-hotpath.spec.js` 4 项行为回归；`verify:all` 11 步；tokens 112）。

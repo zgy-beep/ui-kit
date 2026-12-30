@@ -6,6 +6,17 @@
 - 新增组件 / 新增 token（不破坏既有 DOM 与取值）：小版本（2.x.0）
 - 重命名类 / token、删除 token、修改 DOM 契约：大版本（x.0.0）
 
+## v3.2.0（2026-12-30）· 可配置 ARIA / 内置文案（MINOR）
+
+向后兼容的 MINOR：新增可选 `labels` 配置入口；token 数量（112 / 47）、组件类、`!important`（18）、顶层导出（29）、DOM 结构、持久化格式、视觉与兼容矩阵均不变，默认中文文案与旧版逐字节一致。
+
+- **配置入口（三档优先级）**：`createPanel({ labels })` / `showToast({ labels })` > `NVUI.config.labels` > 内置默认中文。只接受非空字符串，空串 / 数字 / `Symbol` / `null` / 对象逐项静默回退，不抛错。
+- **18 个可配置键**：`panelFallbackTitle`、`overlayLabel`（`{title}`）、`actionsLabel`、`themeToggleTitle`、`themeToDarkLabel`、`themeToLightLabel`、`closePanelLabel`、`tabsLabel`、`bottomNavLabel`、`resizeLabel`、`resizeTitle`、`resizeValueText`（`{w}` / `{h}`）、`updateAvailable`、`updateAvailableVersion`（`{version}`）、`updateBadge`、`updateBadgeVersion`（`{version}`）、`toastLayerLabel`、`closeToastLabel`。`nvui-api.js` 中对应的硬编码中文字面量全部改为读取解析后的 `labels`，主题切换按钮点击后按状态刷新 `aria-label` 也使用配置值。
+- **默认不变**：不传 `labels`、`NVUI.config.labels` 为 `null` 时，DOM 属性与文字与 v3.1.7 完全一致；`showUpdate({ ariaLabel })` 仍优先于 `updateAvailable*`；`NVUI.defaults.createPanel.labels` / `showToast.labels` 为 `null`。
+- **测试与文档**：新增 `test/test-labels.js`（6 项 Node 单测：默认文案逐字锁定、无硬编码残留、优先级/回退规则、主题状态刷新、文档同步；随 `npm test` 执行，也可 `npm run test:labels` 单跑）；新增 `test/v320-labels.spec.js`（6 项浏览器断言：默认文案、`createPanel({ labels })`、`config.labels` 全局/覆盖/重置、`showToast({ labels })`、非法值回退、零错误）并接入 `test:browser`；README §13.1 增加完整键表与英文 locale 示例；AI-GUIDE / UPGRADING / test/README 同步。
+
+验证：`npm test` 382/0；`npm run test:layout-standard` 10/10；`npm run test:labels` 6/0；`test:api`（29 导出）/ `test:v280` / `test:compat` / `tokens:check` / `downstream:check` / `verify:release --self-test`（18/18）通过；`npm run verify:all` 11/11（pack v3.2.0、`test:browser` 18 套含 `v320-labels` 6/6、`test:perf` 7/7）。
+
 ## v3.1.7（2026-12-30）· 文档纠偏与发布门禁补强（PATCH）
 
 文档 / 测试 / 发布脚本 PATCH：4 个运行资产仅版本号与一处注释变化，运行语义零变化；token 数量（112 / 47）、组件类、`!important`（18）、顶层导出（29）、DOM 结构、持久化格式、视觉与兼容矩阵均不变。

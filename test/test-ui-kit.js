@@ -2076,8 +2076,8 @@ check('nvui-api: inputRow 的 min/max/step 走 constraintText（字符串约束�
 
 /* --- 9.1h 吐司承载层（NEW-24）：关闭后必须能重新打开 --- */
 check('nvui-api: ensureToastLayer 命中已有层时会重新 show()（否则第二条起吐司全不可见）',
-    /function ensureToastLayer\(\)[\s\S]{0,600}if\s*\(layer\)\s*\{[\s\S]{0,400}if\s*\(!layer\.open\)[\s\S]{0,200}layer\.show\(\)/.test(apiSrc),
-    apiSrc.match(/function ensureToastLayer\(\)[\s\S]{0,700}/)?.[0] || '');
+    /function ensureToastLayer\([^)]*\)[\s\S]{0,900}if\s*\(layer\)\s*\{[\s\S]{0,400}if\s*\(!layer\.open\)[\s\S]{0,200}layer\.show\(\)/.test(apiSrc),
+    apiSrc.match(/function ensureToastLayer\([^)]*\)[\s\S]{0,700}/)?.[0] || '');
 check('nvui-api: 吐司退场后不再关闭承载层（避免后续吐司落进 closed dialog）',
     !/layer\.hidden = true;[\s\S]{0,200}layer\.close\(\)/.test(apiSrc));
 
@@ -2539,6 +2539,12 @@ if (tplMissing.length === 0) {
             mutate(src);
             return releaseGate.checkVersionSources(src, '9.9.9').failures.length > 0;
         }));
+}
+
+// ==================== 可配置 ARIA / 文案守护（v3.2.0） ====================
+{
+    const labelChecks = require('./test-labels.js').runLabelsChecks();
+    for (const item of labelChecks) check(item.name, item.ok, item.detail);
 }
 
 // ==================== 组件大小与间距标准（独立守护文件，随 npm test 一起执行） ====================

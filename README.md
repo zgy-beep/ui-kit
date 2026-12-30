@@ -1,6 +1,6 @@
 # SillyTavern 插件 UI Kit · Flat Glass 设计规范
 
-> 版本：**v3.1.7**（2026-12-30）· 设计语言 **Flat Glass（扁平玻璃）** · 零依赖 · 可整目录复用
+> 版本：**v3.2.0**（2026-12-30）· 设计语言 **Flat Glass（扁平玻璃）** · 零依赖 · 可整目录复用
 
 给 SillyTavern 插件用的自包含浮动 UI 设计系统：两个 CSS 文件接入即可获得一致的弹窗、面板、表单、反馈与动效；需要时再加一个零依赖 JS API 生成符合规范的 DOM。**样式层没有运行时；`nvui-api.js` 是可选增强。**
 
@@ -237,11 +237,11 @@ API 生成的 DOM 自动符合 [§12](#12-sillytavern-插件面板布局标准�
 
 ```html
 <!-- 设计令牌与组件样式 -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.1.7/tokens.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.1.7/components.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.2.0/tokens.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.2.0/components.css">
 
 <!-- 可选运行时 API -->
-<script src="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.1.7/nvui-api.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.2.0/nvui-api.js"></script>
 ```
 
 > 三份资源必须锁定**同一个 tag**，避免令牌、样式与运行时版本漂移；CDN 缓存刷新可能略晚于 tag 推送。
@@ -254,7 +254,7 @@ API 生成的 DOM 自动符合 [§12](#12-sillytavern-插件面板布局标准�
 async function ensureNVUI() {
     const W = window.parent || window, D = W.document;
     if (W.NVUI) return W.NVUI;
-    const CDN = 'https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.1.7'; // 三份资源锁同一 tag
+    const CDN = 'https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.2.0'; // 三份资源锁同一 tag
 
     // v2.7.2：先等 CSS 就绪再初始化，否则玻璃探测会在 CSS 缺席时误判为「不支持模糊」
     const loadCss = (id, href) => new Promise((resolve, reject) => {
@@ -1007,7 +1007,7 @@ head.addEventListener('click', () => {
 | 令牌 | 值 | 用途 |
 | :--- | :--- | :--- |
 | `--nvui-z-layer` | `1000000` | 载体档：`dialog.nvui-tl` 自身（非模态 `show()` 不进 top layer，档位必须显式给） |
-| `--nvui-kit-version` | `"3.1.7"` | v2.8.0 起：纯 CSS 下游可读的 kit 版本（与 `package.json` / `NVUI.version` 一致） |
+| `--nvui-kit-version` | `"3.2.0"` | v2.8.0 起：纯 CSS 下游可读的 kit 版本（与 `package.json` / `NVUI.version` 一致） |
 | `--nvui-z-floating` | `1000010` | 悬浮入口与悬浮面板 |
 | `--nvui-z-overlay` | `1000020` | 子浮层：遮罩与弹窗层 |
 | `--nvui-z-tooltip` | `1000030` | 工具提示；吐司载体也取此档 |
@@ -1836,9 +1836,9 @@ v2.4.0 是**小版本**：新增宿主模态共存机制与 3 个可选 API，�
 
 **升级动作**：覆盖 CSS 与 `nvui-api.js`（新 API 全部为增量，旧代码无需修改）；宿主用 `showModal()` 时 kit 自动让位，业务无需改动；运行 `npm test`。
 
-### 10.10 v2.4.0 → v3.1.7 升级速查
+### 10.10 v2.4.0 → v3.2.0 升级速查
 
-从 v2.4.0 及更早版本升到当前 v3.1.7，按版本顺序做这几件事即可。**v2.4 → v2.9 全是覆盖文件即可（无破坏性变更）；v3.0.0 是 MAJOR，有四类契约变更；v3.1.0 移除了 v3.0 的尺寸过渡开关**，最小动作是「覆盖 4 资产 + 跑一次 `downstream-check`」，完整步骤见 [MIGRATION-v3.md](MIGRATION-v3.md) 与 [UPGRADING.md](UPGRADING.md)。
+从 v2.4.0 及更早版本升到当前 v3.2.0，按版本顺序做这几件事即可。**v2.4 → v2.9 全是覆盖文件即可（无破坏性变更）；v3.0.0 是 MAJOR，有四类契约变更；v3.1.0 移除了 v3.0 的尺寸过渡开关**，最小动作是「覆盖 4 资产 + 跑一次 `downstream-check`」，完整步骤见 [MIGRATION-v3.md](MIGRATION-v3.md) 与 [UPGRADING.md](UPGRADING.md)。
 
 | 版本 | 类型 | 你需要做什么 |
 | :--- | :--- | :--- |
@@ -1853,6 +1853,7 @@ v2.4.0 是**小版本**：新增宿主模态共存机制与 3 个可选 API，�
 | v2.8.3 | 补丁 | **无需改动**：只有测试与工程脚本变化（探针归档 `test/probe/`、`issue-16` 尺寸矩阵 8 → 12 项、`playwright-core` 进 devDependencies、新增 `npm run verify:all`）。4 资产仅版本号注释同步，运行语义零变化。 |
 | v2.9.0 | 小版本 | 覆盖 4 资产（**组件类 82 → 84**，新增 `diagnostics` 导出）：`panel.getLayoutState()` / `setLayoutState()` 布局导入导出、`persist.size: 'width-only'` 只记宽、`NVUI.diagnostics()` 运行时快照、`setTheme('auto')` 双信号跟随、`createPanel({ resizable: true })` 调尺寸手柄、`inputRow` 的 `textarea` / `hint` / `error`。全部 opt-in，既有调用不加参数行为不变。 |
 | **v3.0.0** | **大版本** | **必须逐条看**（见 [MIGRATION-v3.md](MIGRATION-v3.md)）：① 尺寸载体由内联 px 改为 CSS 变量 `--nvui-panel-w` / `--nvui-panel-h` —— 读 `panel.style.width` 的下游要改读变量或 `getLayoutState()`，用 CSS 覆盖面板宽度的下游**从这版起才生效**；② 布局状态升 v2（`{ version: 2, size: { w, h, mode } }`），v1 存档自动迁移、落盘写 v2；③ 四套按钮组规则归一为一条 `:where(...)`（零 specificity），`.nvui-btn-row` 在 v3.x 内是 `.nvui-actions` 的别名；④ `tokens.json` 升 schema 2（**值结构不变**，新增 `schema` / `meta` / `groupDescriptions`），遍历顶层键当 token 名的要改遍历 `dark` / `light`。另新增 `engines.node: >=18.0.0` 与 README §11.5 兼容矩阵硬门禁。**只覆盖资产、不碰上述四类的下游不用改代码。** |
+| **v3.2.0** | 小版本 | 覆盖 4 资产即可，既有默认调用 100% 兼容：`createPanel({ labels })` / `showToast({ labels })` / `NVUI.config.labels` 可覆盖 18 个 ARIA 与内置文案（默认仍为中文且逐字一致）；新增 `test-labels.js` 与 `v320-labels.spec.js`。 |
 | **v3.1.7** | 补丁 | 仅文档、发布门禁与测试：`verify:release` 补齐 AI-GUIDE 头 / UPGRADING 当前版本 / package-lock 两处 / preview 徽标校验与 18 项反向自检；修正 resize 尺寸描述、探针路径与令牌数；4 资产运行语义零变化。 |
 | **v3.1.6** | 补丁 | 仅 CI 与文档：GitHub Actions 新增 `browser` job（安装与 `playwright-core` 匹配的 Chromium，跑完整 `verify:all`，禁止浏览器段 SKIP）；4 个运行资产运行语义零变化。 |
 | **v3.1.5** | 补丁 | 仅文档 + 探针：补齐低端 / 软件合成环境的玻璃与动效降级实测结论与降级建议（README §13.6、`test/probe/perf-lowend-frames.js`）；4 个运行资产运行语义零变化。 |
@@ -1915,6 +1916,7 @@ v2.4.0 是**小版本**：新增宿主模态共存机制与 3 个可选 API，�
 
 | 版本 | 日期 | 类型 | 一句话摘要 |
 | :--- | :--- | :--- | :--- |
+| v3.2.0 | 2026-12-30 | 小版本 | 可配置 ARIA / 内置文案：`createPanel({ labels })`、`showToast({ labels })`、`NVUI.config.labels`，默认中文逐字节不变（tokens 112）。 |
 | v3.1.7 | 2026-12-30 | 补丁 | 发布门禁与文档对齐：`verify:release` 增加 AI-GUIDE / UPGRADING / package-lock / preview 徽标校验与反向自检；修正 README resize 尺寸载体、探针 `test/probe/` 路径与令牌数。 |
 | v3.1.6 | 2026-12-30 | 补丁 | CI 浏览器段落地：GitHub Actions `browser` job 安装 Chromium 并跑完整 `verify:all`（浏览器 / 压力 / e2e / 性能基线，禁止静默 SKIP）。 |
 | v3.1.5 | 2026-12-30 | 补丁 | 低端设备 / 软件合成环境玻璃与动效降级实测收口：补充 README §13.6 数据与降级建议、新增 `test/probe/perf-lowend-frames.js` 复现探针（4 资产零变化，tokens 112）。 |
@@ -2283,7 +2285,7 @@ function setupPanelNav(panelEl, controller) {
 ```js
 // Node（测试 / 构建期静态生成；不触发 DOM）
 const NVUI = require('./nvui-api.js');
-console.log(NVUI.version);            // 与 package.json 一致（当前 3.1.7）
+console.log(NVUI.version);            // 与 package.json 一致（当前 3.2.0）
 console.log(typeof NVUI.createPanel); // 'function'
 ```
 
@@ -2318,7 +2320,7 @@ console.log(typeof NVUI.createPanel); // 'function'
 | `NVUI.accordion(options)` | 生成折叠分组（`title` / `summary` / `open` / `content[]`） | `HTMLElement`（带 `setOpen` / `setSummary`） |
 | `NVUI.progress(options)` | 生成进度条（`value` / `label` / `variant` / `indeterminate` / `showLabel` / `showValue`） | `HTMLElement`（带 `setValue`）；开启 `showLabel` / `showValue` 时返回 `.nvui-progress-field` 容器，容器同样带 `setValue`，轨道在 `container.track` |
 | `NVUI.createPanel(options)` | 生成完整插件面板（标题栏 + 顶部 tabs + 内容区 + 可选 footer + 手机底部导航） | 控制器对象（见下） |
-| `NVUI.showToast(options)` | 生成吐司（`message` / `type` / `duration` / `icon` / `dismissible`；自动创建吐司顶层载体） | `{ element, dismiss }` |
+| `NVUI.showToast(options)` | 生成吐司（`message` / `type` / `duration` / `icon` / `dismissible` / `labels`；自动创建吐司顶层载体） | `{ element, dismiss }` |
 
 **`createPanel(options)` 参数**
 
@@ -2343,6 +2345,7 @@ console.log(typeof NVUI.createPanel); // 'function'
 | `themeToggle` | `true` 或 `{ onThemeChange, initial: 'dark' 或 'light' }`：头部主题切换按钮 |
 | `focusFallback` | 焦点归还兜底：CSS 选择器或元素。触发元素不可聚焦时（如 ST 的 wand 菜单点击后自动收起）焦点落到它 |
 | `resizable` | **v2.9.0 新增**，默认 `false`。`true` 时右下角出现 `.nvui-resize` 手柄：可拖拽，也可键盘操作（方向键 ±8px、Shift ±32px、Home 复位到默认宽 + 高度自适应）。所有尺寸写入都经 `applyClamping()`，钳制 / 移动端回退 / 持久化（含 `size: 'width-only'`）语义与 `setSize()` 完全一致 |
+| `labels` | **v3.2.0 新增**，可配置的 ARIA / 内置文案对象（键见下方「可配置 ARIA / 内置文案」）；未提供或非法值逐项回退 `NVUI.config.labels` → 内置默认中文 |
 
 **控制器方法**：`id` / `dialog` / `overlay` / `panel` / `body` / `tabs` / `bottomNav` 节点，以及
 `open()` / `close()` / `destroy()` / `setTab(key)` / `syncIndicator()` / `addNode(key, node)` /
@@ -2386,11 +2389,63 @@ settings.layoutState = NVUI.migrateStateV1toV2(old) || old;
 | `inputRow` | `label=''`、`type='text'`、`placeholder=''`；`value/min/max/step` 不设置 |
 | `accordion` | `title=''`、`summary=''`、`open=false`、`content=[]` |
 | `progress` | `value=0`（归一化 0–100）、`indeterminate=false`、`label=''` |
-| `createPanel` | `id='nvui-panel'`、`title='面板'`、`tabs=[]`、`active` 首 tab、`actions=[]`、`footer` 无、`persist=false`、`glass='auto'`、`density='comfortable'` |
-| `showToast` | `message=''`、`icon='fa-solid fa-circle-info'`、`duration=3200`（0=不消失）、`dismissible=true` |
+| `createPanel` | `id='nvui-panel'`、`title='面板'`、`tabs=[]`、`active` 首 tab、`actions=[]`、`footer` 无、`persist=false`、`glass='auto'`、`density='comfortable'`、`labels=null` |
+| `showToast` | `message=''`、`icon='fa-solid fa-circle-info'`、`duration=3200`（0=不消失）、`dismissible=true`、`labels=null` |
 | `.nvui-actions` | `display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end` |
 
 > `destroy()`：销毁面板并从 DOM 移除其 dialog/overlay、注销全局 Esc 监听、触发 `destroy` 回调。长生命周期插件（可反复打开的设置页）建议在卸载 / 重复初始化前调用，避免 DOM 与监听器累积。
+
+**可配置 ARIA / 内置文案（v3.2.0，可选）**
+
+默认全部中文且与旧版**逐字节一致**；非中文插件可按优先级覆盖：`createPanel({ labels })` / `showToast({ labels })` > `NVUI.config.labels` > 内置默认。只接受**非空字符串**，空串 / 非字符串 / `null` / `Symbol` 会逐项静默回退下一层，不抛错。
+
+| label 键 | 默认值（中文） | 用途 |
+| :--- | :--- | :--- |
+| `panelFallbackTitle` | `'面板'` | 未提供 `title` 时的面板标题与载体标题 |
+| `overlayLabel` | `'{title} 浮层'` | 载体 `dialog` 的 `aria-label`（`{title}` 替换为标题） |
+| `actionsLabel` | `'操作'` | 头部自定义 `actions` 按钮未给 `label` 时的 `aria-label` |
+| `themeToggleTitle` | `'切换主题'` | 主题切换按钮 `title` |
+| `themeToDarkLabel` | `'切换为深色主题'` | 当前浅色时的主题按钮 `aria-label` |
+| `themeToLightLabel` | `'切换为浅色主题'` | 当前深色时的主题按钮 `aria-label` |
+| `closePanelLabel` | `'关闭面板'` | 关闭按钮 `aria-label` |
+| `tabsLabel` | `'面板分区'` | 顶部标签导航 `aria-label` |
+| `bottomNavLabel` | `'面板分区（手机）'` | 手机底部导航 `aria-label` |
+| `resizeLabel` | `'调整面板尺寸（方向键调整，Shift 加速，Home 复位）'` | 调尺寸手柄 `aria-label` |
+| `resizeTitle` | `'拖拽或方向键调整尺寸'` | 调尺寸手柄 `title` |
+| `resizeValueText` | `'{w} × {h} 像素'` | 调尺寸手柄 `aria-valuetext`（`{w}` / `{h}` 替换） |
+| `updateAvailable` | `'版本更新可用'` | 更新胶囊无版本号时的 `aria-label` |
+| `updateAvailableVersion` | `'发现新版本: {version}'` | 更新胶囊带版本号时的 `aria-label`（`{version}` 替换） |
+| `updateBadge` | `'新版本可用'` | 更新胶囊无版本号时的可见文字 |
+| `updateBadgeVersion` | `'v{version} 可用'` | 更新胶囊带版本号时的可见文字 |
+| `toastLayerLabel` | `'通知层'` | 吐司载体 `aria-label` |
+| `closeToastLabel` | `'关闭通知'` | 吐司关闭按钮 `aria-label` |
+
+```js
+// 英文 locale 示例（全局或按调用传入均可）
+NVUI.config.labels = {
+    panelFallbackTitle: 'Panel',
+    overlayLabel: '{title} overlay',
+    actionsLabel: 'Actions',
+    themeToggleTitle: 'Toggle theme',
+    themeToDarkLabel: 'Switch to dark theme',
+    themeToLightLabel: 'Switch to light theme',
+    closePanelLabel: 'Close panel',
+    tabsLabel: 'Panel sections',
+    bottomNavLabel: 'Panel sections (mobile)',
+    resizeLabel: 'Resize panel (arrow keys, Shift to speed up, Home to reset)',
+    resizeTitle: 'Drag or use arrow keys to resize',
+    resizeValueText: '{w} by {h} px',
+    updateAvailable: 'Update available',
+    updateAvailableVersion: 'New version available: {version}',
+    updateBadge: 'New version',
+    updateBadgeVersion: 'v{version} available',
+    toastLayerLabel: 'Notifications',
+    closeToastLabel: 'Dismiss notification',
+};
+```
+- 占位符 `{title}` / `{w}` / `{h}` / `{version}` 由 kit 替换；不含占位符的模板按原文使用。
+- `showUpdate({ ariaLabel })` 仍优先于 `labels.updateAvailable*`（保留既有行为）。
+- `labels` 按调用时快照解析，不会追溯修改已创建面板；`NVUI.config.labels = null` 即恢复默认中文。
 
 **最小示例**
 
@@ -2426,7 +2481,7 @@ panel.open();
 {
   "schema": 2,
   "name": "sillytavern-nvui-kit-tokens",
-  "version": "3.1.7",
+  "version": "3.2.0",
   "description": "SillyTavern UI Kit 设计令牌机器可读镜像（由 tokens.css 生成，勿手改）。dark = 深色默认，light = .nvui-theme-light 覆盖。",
   "generatedFrom": "tokens.css",
   "meta": { "--nvui-bg": { "group": "表面 / 背景", "type": "color", "description": "面板底色" } },

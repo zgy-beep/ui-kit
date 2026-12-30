@@ -1,8 +1,16 @@
-# UPGRADING · v3.1.7
+# UPGRADING · v3.2.0
 
-本文件是**常青升级指南**：当前版本是 v3.1.7。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
+本文件是**常青升级指南**：当前版本是 v3.2.0。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
 [MIGRATION-v3.md](MIGRATION-v3.md)**；再往前的历史版本差异见 [MIGRATION-v2.md](MIGRATION-v2.md)。
 下文各节按版本从新到旧排列，历史小节保留其**当时**的版本号，不要拿它当当前版本。
+
+## 3.1.7 → 3.2.0
+
+覆盖 `tokens.css`、`components.css`、`nvui-api.js`、`tokens.json` 即可；这是新增可选能力的 MINOR，**默认调用与默认中文 ARIA 文案 100% 不变**，token / 组件类 / 顶层导出 / 持久化格式 / DOM 结构均不变。
+
+- 需要非中文界面时，用 `createPanel({ labels: { ... } })`、`showToast({ labels: { ... } })` 或全局 `NVUI.config.labels = { ... }` 覆盖 18 个文案键（`closePanelLabel`、`themeToDarkLabel`、`resizeValueText` 等）。
+- 优先级：单次 `labels` > `NVUI.config.labels` > 内置默认；只接受非空字符串，非法值回退；占位符支持 `{title}` / `{w}` / `{h}` / `{version}`。
+- 覆盖后用 `NVUI.selfCheck({ expect: '3.2.0' })` 核对版本；完整键表与英文示例见 README §13.1。
 
 ## 3.1.6 → 3.1.7
 

@@ -1,7 +1,7 @@
 /**
  * SillyTavern NVUI Kit · 可选运行时 API（零依赖）
  * ------------------------------------------------------------------
- * 版本：ui-kit v3.1.7（与 package.json / tokens.css / components.css 版本号保持一致）
+ * 版本：ui-kit v3.2.0（与 package.json / tokens.css / components.css 版本号保持一致）
  * 用途：给插件/其它软件一个「可调用的设计接口」——用函数创建符合本 Kit 规范的面板、
  *       标签页、折叠分组、开关行、输入行、进度条、吐司，自动带上布局标准、无障碍属性、
  *       动效降级与焦点管理，避免每个插件各写一套 DOM。
@@ -52,7 +52,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : this), function () {
     'use strict';
 
-    var VERSION = '3.1.7';
+    var VERSION = '3.2.0';
     var PANEL_CLASS = 'nvui-panel';
     var TOAST_LAYER_ID = 'nvui-api-toast-layer';
 
@@ -69,7 +69,61 @@
     var config = {
         debug: false,
         logger: (typeof console !== 'undefined' && console) ? console : null,
+        labels: null,
     };
+
+    /* v3.2.0：可配置的 ARIA / 内置文案（默认中文，逐字节保持）。
+       优先级：createPanel / showToast 的 labels > NVUI.config.labels > DEFAULT_LABELS。
+       只接受非空字符串；空串 / Symbol / 非字符串会静默回退下一层，不抛错。 */
+    var DEFAULT_LABELS = Object.freeze({
+        panelFallbackTitle: '面板',
+        overlayLabel: '{title} 浮层',
+        actionsLabel: '操作',
+        themeToggleTitle: '切换主题',
+        themeToDarkLabel: '切换为深色主题',
+        themeToLightLabel: '切换为浅色主题',
+        closePanelLabel: '关闭面板',
+        tabsLabel: '面板分区',
+        bottomNavLabel: '面板分区（手机）',
+        resizeLabel: '调整面板尺寸（方向键调整，Shift 加速，Home 复位）',
+        resizeTitle: '拖拽或方向键调整尺寸',
+        resizeValueText: '{w} × {h} 像素',
+        updateAvailable: '版本更新可用',
+        updateAvailableVersion: '发现新版本: {version}',
+        updateBadge: '新版本可用',
+        updateBadgeVersion: 'v{version} 可用',
+        toastLayerLabel: '通知层',
+        closeToastLabel: '关闭通知',
+    });
+
+    function pickLabel(override, base, key, fallback) {
+        if (override && typeof override === 'object') {
+            var v = override[key];
+            if (typeof v === 'string' && v !== '') return v;
+        }
+        if (base && typeof base === 'object') {
+            var b = base[key];
+            if (typeof b === 'string' && b !== '') return b;
+        }
+        return fallback;
+    }
+
+    function resolveLabels(override) {
+        var globalLabels = (config && config.labels && typeof config.labels === 'object') ? config.labels : null;
+        var out = {};
+        for (var k in DEFAULT_LABELS) {
+            if (!Object.prototype.hasOwnProperty.call(DEFAULT_LABELS, k)) continue;
+            out[k] = pickLabel(override, globalLabels, k, DEFAULT_LABELS[k]);
+        }
+        return out;
+    }
+
+    function formatLabel(template, vars) {
+        return String(template).replace(/\{(\w+)\}/g, function (match, name) {
+            if (!vars || vars[name] === undefined || vars[name] === null) return match;
+            return String(vars[name]);
+        });
+    }
 
     function logAt(level, message, detail) {
         var logger = (config && config.logger)
@@ -3032,6 +3086,7 @@
     function createUpdatePillController(ctx) {
         var title = ctx.title;
         var warn = ctx.warn;
+        var labels = ctx.labels || resolveLabels();
         var updatePill = null;
         var currentUpdateConfig = null;
         var isSuppressed = false;
@@ -3059,13 +3114,13 @@
                 var verStr = (updateConfig.version === null || updateConfig.version === undefined) ? '' : String(updateConfig.version);
                 var labelStr = (updateConfig.label !== null && updateConfig.label !== undefined)
                     ? String(updateConfig.label)
-                    : (verStr ? ('v' + verStr + ' 可用') : '新版本可用');
+                    : (verStr ? formatLabel(labels.updateBadgeVersion, { version: verStr }) : labels.updateBadge);
 
                 if (!updatePill) {
                     updatePill = el('span', 'nvui-badge is-accent nvui-update-pill', {
                         role: 'button',
                         tabindex: '0',
-                        'aria-label': updateConfig.ariaLabel || (verStr ? ('发现新版本: ' + verStr) : '版本更新可用'),
+                        'aria-label': updateConfig.ariaLabel || (verStr ? formatLabel(labels.updateAvailableVersion, { version: verStr }) : labels.updateAvailable),
                     });
 
                     var handleUpdateTrigger = function (e) {
@@ -3105,7 +3160,7 @@
 
                     title.appendChild(updatePill);
                 } else {
-                    updatePill.setAttribute('aria-label', updateConfig.ariaLabel || (verStr ? ('发现新版本: ' + verStr) : '版本更新可用'));
+                    updatePill.setAttribute('aria-label', updateConfig.ariaLabel || (verStr ? formatLabel(labels.updateAvailableVersion, { version: verStr }) : labels.updateAvailable));
                 }
 
                 // 严格采用 textContent 写入文本，杜绝 XSS 注入通道
@@ -3325,6 +3380,7 @@
     function createResizeGrip(ctx) {
         var panel = ctx.panel;
         var persist = ctx.persist;
+        var labels = ctx.labels || resolveLabels();
         var isDisposed = ctx.isDisposed || function () { return false; };
         var minW = 320;
         var minH = 240;
@@ -3335,10 +3391,10 @@
             'data-nvui-part': 'resize',
             role: 'separator',
             'aria-orientation': 'horizontal',
-            'aria-label': '调整面板尺寸（方向键调整，Shift 加速，Home 复位）',
+            'aria-label': labels.resizeLabel,
             tabindex: '0',
             'aria-valuemin': String(minW),
-            title: '拖拽或方向键调整尺寸',
+            title: labels.resizeTitle,
         });
         panel.classList.add('is-resizable');
         panel.appendChild(grip);
@@ -3355,7 +3411,7 @@
             if (!w) return;
             grip.setAttribute('aria-valuemax', String(Math.max(minW, vp.vw - 32)));
             if (w > 0) grip.setAttribute('aria-valuenow', String(w));
-            grip.setAttribute('aria-valuetext', w + ' × ' + h + ' 像素');
+            grip.setAttribute('aria-valuetext', formatLabel(labels.resizeValueText, { w: w, h: h }));
         }
 
         function write(w, h) {
@@ -3466,7 +3522,7 @@
     }
 
     function createPanel(options) {
-        var opts = options || {};
+        var opts = options || {}; var labels = resolveLabels(opts.labels);
         /* 面板 id 会被派生出 -layer / -overlay / -title / -tab-* / -pane-* 等多个 DOM id，
            所以它本身也必须是合法 id（不能含空格 / 引号 / < >）。 */
         var id = uniqueId(sanitizeIdPart(opts.id || 'nvui-panel', 'nvui-panel'));
@@ -3489,12 +3545,12 @@
         var updateCtl = null;
 
         /* NEW-36：显式设置 closing="" 与 role="presentation"，杜绝 SillyTavern fixToastrForDialogs 劫持注入 */
-        var dialogTitleStr = (typeof opts.title === 'symbol') ? '面板' : (opts.title || '面板');
+        var dialogTitleStr = (typeof opts.title === 'symbol') ? labels.panelFallbackTitle : (opts.title || labels.panelFallbackTitle);
         var dialog = el('dialog', 'nvui-tl', {
             id: id + '-layer',
             closing: '',
             role: 'presentation',
-            'aria-label': dialogTitleStr + ' 浮层',
+            'aria-label': formatLabel(labels.overlayLabel, { title: dialogTitleStr }),
             'data-nvui-version': VERSION,
             'data-nvui-glass-mode': normalizeGlassMode(opts.glass),
         });
@@ -3538,7 +3594,7 @@
         /* 玻璃模式控制器（G-01 第七步）：模式状态、系统偏好监听与生效值计算都在 factory 内，
            面板侧只保留 setMode / getState 两个出口（destroy 时 dispose）。 */
         var glassCtl = createGlassController({ dialog: dialog, mode: opts.glass });
-        var resizeGrip = opts.resizable ? createResizeGrip({ panel: panel, persist: persist, opts: opts, isDisposed: function () { return disposed; } }) : null;
+        var resizeGrip = opts.resizable ? createResizeGrip({ panel: panel, persist: persist, opts: opts, labels: labels, isDisposed: function () { return disposed; } }) : null;
         /* 初始自定义宽度（opts.width，默认交由 CSS / token 720px） */
         if (typeof opts.width === 'number' && !isNaN(opts.width)) {
             var initClamp = clampPanelLayout({ width: opts.width }, null, opts);
@@ -3552,17 +3608,17 @@
 
         /* 标题栏 */
         var header = el('div', 'nvui-panel-header');
-        var title = el('b', 'nvui-panel-title', { id: id + '-title', text: opts.title || '面板' });
+        var title = el('b', 'nvui-panel-title', { id: id + '-title', text: opts.title || labels.panelFallbackTitle });
         if (opts.version) title.appendChild(el('span', 'nvui-badge', { text: opts.version }));
 
         /* 版本更新提示胶囊（G-01 第五步）：状态与生命周期由 factory 独占 */
-        updateCtl = createUpdatePillController({ title: title, warn: warn });
+        updateCtl = createUpdatePillController({ title: title, warn: warn, labels: labels });
         if (opts.update) updateCtl.show(opts.update);
 
         /* 头部操作流区：严格保证 [自定义 actions...] -> [主题切换 themeToggle] -> [关闭 closeBtn] */
         var actions = el('span', 'nvui-panel-actions');
         (opts.actions || []).forEach(function (a) {
-            var btn = el('button', 'nvui-icon-btn', { type: 'button', 'aria-label': a.label || '操作' });
+            var btn = el('button', 'nvui-icon-btn', { type: 'button', 'aria-label': a.label || labels.actionsLabel });
             var ic = iconNode(a.icon);
             if (ic) btn.appendChild(ic);
             if (typeof a.onClick === 'function') on(btn, 'click', a.onClick);
@@ -3584,15 +3640,15 @@
             var curLight = isCurrentLight();
             themeToggleBtn = el('button', 'nvui-icon-btn nvui-theme-toggle', {
                 type: 'button',
-                title: '切换主题',
-                'aria-label': curLight ? '切换为深色主题' : '切换为浅色主题',
+                title: labels.themeToggleTitle,
+                'aria-label': curLight ? labels.themeToDarkLabel : labels.themeToLightLabel,
             });
             var themeIcon = el('i', curLight ? 'fa-solid fa-moon' : 'fa-solid fa-sun', { 'aria-hidden': 'true' });
             themeToggleBtn.appendChild(themeIcon);
 
             updateThemeToggleUi = function (light) {
                 if (!themeToggleBtn) return;
-                themeToggleBtn.setAttribute('aria-label', light ? '切换为深色主题' : '切换为浅色主题');
+                themeToggleBtn.setAttribute('aria-label', light ? labels.themeToDarkLabel : labels.themeToLightLabel);
                 if (themeIcon) {
                     themeIcon.className = light ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
                 }
@@ -3613,7 +3669,7 @@
             actions.appendChild(themeToggleBtn);
         }
 
-        var closeBtn = el('button', 'nvui-icon-btn', { type: 'button', 'aria-label': '关闭面板' });
+        var closeBtn = el('button', 'nvui-icon-btn', { type: 'button', 'aria-label': labels.closePanelLabel });
         closeBtn.appendChild(el('i', 'fa-solid fa-xmark', { 'aria-hidden': 'true' }));
         actions.appendChild(closeBtn);
         append(header, [title, actions]);
@@ -3672,7 +3728,7 @@
         debug('createPanel(): id=' + id + '，标签数=' + tabs.length + '，激活=' + (activeNow || '(无)'));
 
         if (tabs.length) {
-            tabsNav = el('nav', 'nvui-tabs', { role: 'tablist', 'aria-label': '面板分区' });
+            tabsNav = el('nav', 'nvui-tabs', { role: 'tablist', 'aria-label': labels.tabsLabel });
             tabsNav.appendChild(el('span', 'nvui-tabs-indicator', { 'aria-hidden': 'true' }));
             tabs.forEach(function (t) {
                 var tab = el('button', 'nvui-tab' + (t.domKey === activeNow ? ' is-active' : ''), {
@@ -3745,7 +3801,7 @@
 
         /* 手机底部导航（与顶部 tabs 同一份状态） */
         if (tabs.length) {
-            bottomNav = el('nav', 'nvui-bottom-nav', { 'aria-label': '面板分区（手机）' });
+            bottomNav = el('nav', 'nvui-bottom-nav', { 'aria-label': labels.bottomNavLabel });
             tabs.forEach(function (t) {
                 var item = el('button', 'nvui-bottom-nav-item' + (t.domKey === activeNow ? ' is-active' : ''), {
                     type: 'button', 'aria-label': t.label || t.key,
@@ -3998,7 +4054,8 @@
 
     /* ---------------------- 吐司 ---------------------- */
 
-    function ensureToastLayer() {
+    function ensureToastLayer(labels) {
+        var toastLabels = labels || resolveLabels();
         /* NEW-31：防御 document.body 未就绪或异常挂载环境 */
         if (!isDomAvailable() || !document.body) {
             error('showToast(): document.body 不可用，无法创建通知层');
@@ -4016,10 +4073,11 @@
                 try { layer.show(); } catch (err) { layer.setAttribute('open', ''); }
             }
             layer.hidden = false;
+            layer.setAttribute('aria-label', toastLabels.toastLayerLabel);
             return layer;
         }
         /* NEW-36：显式增加 closing="" 与 role="presentation" */
-        var dialog = el('dialog', 'nvui-tl nvui-tl-toast', { id: TOAST_LAYER_ID, closing: '', role: 'presentation', 'aria-label': '通知层' });
+        var dialog = el('dialog', 'nvui-tl nvui-tl-toast', { id: TOAST_LAYER_ID, closing: '', role: 'presentation', 'aria-label': toastLabels.toastLayerLabel });
         var stack = el('div', 'nvui-toast-stack');
         dialog.appendChild(stack);
         try {
@@ -4039,9 +4097,10 @@
      */
     function showToast(options) {
         var opts = options || {};
+        var labels = resolveLabels(opts.labels);
         if (!opts.message) warnOnce('showToast-message', 'showToast(): 缺少 message，将弹出空通知');
         syncGlassFallback();
-        var layer = ensureToastLayer();
+        var layer = ensureToastLayer(labels);
         if (!layer) return { element: null, dismiss: function () {} };
         /* 吐司层可能在宿主模态之后才创建，需在其存在后同步降级态 */
         syncHostModalState();
@@ -4055,7 +4114,7 @@
         var text = el('span', null, { text: opts.message || '' });
         toast.appendChild(text);
         if (opts.dismissible !== false) {
-            var close = el('button', 'nvui-icon-btn', { type: 'button', 'aria-label': '关闭通知' });
+            var close = el('button', 'nvui-icon-btn', { type: 'button', 'aria-label': labels.closeToastLabel });
             close.appendChild(el('i', 'fa-solid fa-xmark', { 'aria-hidden': 'true' }));
             toast.appendChild(close);
             on(close, 'click', dismiss);
@@ -4109,10 +4168,10 @@
         createPanel: Object.freeze({
             id: 'nvui-panel', title: '面板', version: null, tabs: Object.freeze([]), active: null,
             actions: Object.freeze([]), footer: null, mount: null, persist: false, width: null,
-            themeToggle: false, update: null, glass: 'auto', density: 'comfortable',
+            themeToggle: false, update: null, glass: 'auto', density: 'comfortable', labels: null,
         }),
         showToast: Object.freeze({
-            message: '', type: null, icon: 'fa-solid fa-circle-info', duration: 3200, dismissible: true,
+            message: '', type: null, icon: 'fa-solid fa-circle-info', duration: 3200, dismissible: true, labels: null,
         }),
         actions: Object.freeze({ className: 'nvui-actions' }),
     });
