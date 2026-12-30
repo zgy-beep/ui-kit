@@ -8,7 +8,7 @@
  *
  * 顺序固定：
  *   test → test:api → test:v280 → test:compat → downstream:check → verify:release
- *   → pack + 产物校验 → test:browser → test:stress → test:e2e
+ *   → pack + 产物校验 → test:browser → test:stress → test:e2e → test:perf
  *
  * 用法：
  *   node scripts/verify-all.js                 # 全量（无浏览器则跳过三段）
@@ -48,6 +48,7 @@ const steps = [
     { name: 'browser', label: '浏览器 spec（test:browser）', cmd: ['npm', ['run', 'test:browser']], needsBrowser: true },
     { name: 'stress', label: '压力/竞态（test:stress）', cmd: ['npm', ['run', 'test:stress']], needsBrowser: true },
     { name: 'e2e', label: '全路径 e2e（test:e2e）', cmd: ['npm', ['run', 'test:e2e']], needsBrowser: true },
+    { name: 'perf', label: '性能基线（test:perf）', cmd: ['npm', ['run', 'test:perf']], needsBrowser: true },
 ];
 
 if (argv.includes('--list')) {

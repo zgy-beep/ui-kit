@@ -484,6 +484,7 @@
     /** 让令牌缓存失效（外部改了样式表 / 需要强制重读时调用） */
     function invalidateTokenCache() {
         tokenCache = Object.create(null);
+        kitCssReadyCache = false;
     }
 
     /* ---------------------- 自动主题（v2.9.0 / GH-#18 B6） ---------------------- */
@@ -597,11 +598,18 @@
     var glassState = { state: null, reason: '', key: '' };
     var glassRecheckTimer = null;
     var glassRecheckAttempts = 0;
+    /* v3.1.4：--nvui-glass-blur 一旦可读，kit CSS 之后不会「变得没加载」。
+       缓存 true 避免每次 syncGlassFallback（每次开面板 / 吐司）都强制样式重算。
+       只有尚未就绪（可能 CSS 还没注入）时才继续逐次探测。 */
+    var kitCssReadyCache = false;
 
     function kitCssReady() {
+        if (kitCssReadyCache) return true;
         if (!isDomAvailable()) return true;
         try {
-            return !!getComputedStyle(document.documentElement).getPropertyValue('--nvui-glass-blur').trim();
+            var ready = !!getComputedStyle(document.documentElement).getPropertyValue('--nvui-glass-blur').trim();
+            if (ready) kitCssReadyCache = true;
+            return ready;
         } catch (err) {
             return false;
         }
@@ -1323,6 +1331,7 @@
         if (!isDomAvailable()) return 0;
         installHostModalWatcher();
         var modalCount = countHostModals();
+        lastHostModalCount = modalCount;
         var degraded = modalCount > 0;
         debug('syncHostModalState(): 宿主模态数量=' + modalCount + '，kit 载体降级=' + degraded);
         var carriers = document.querySelectorAll('dialog.nvui-tl');
@@ -1345,6 +1354,36 @@
     var hostModalWatcherInstalled = false;
     var hostModalOpenObserver = null;
     var hostModalScanObserver = null;
+    /* v3.1.4：当前宿主模态数量（0 时移除子树不必逐个 querySelector('dialog')），
+       以及延迟合并的深子树 dialog 发现队列 —— 宿主聊天流连续插入大节点时，
+       观察器回调只做 O(1) 入队，扫描合并到下一帧执行。 */
+    var lastHostModalCount = 0;
+    var pendingDialogRoots = [];
+    var pendingDialogScanQueued = false;
+    var pendingDialogScanHandle = 0;
+
+    function runPendingDialogScan() {
+        pendingDialogScanQueued = false;
+        pendingDialogScanHandle = 0;
+        var roots = pendingDialogRoots;
+        pendingDialogRoots = [];
+        var found = false;
+        for (var i = 0; i < roots.length; i++) {
+            var root = roots[i];
+            if (!root || root.isConnected === false) continue;
+            if (scanForDialogs(root)) found = true;
+        }
+        if (found) syncHostModalState();
+    }
+
+    function queueDialogRootScan(root) {
+        pendingDialogRoots.push(root);
+        if (pendingDialogScanQueued) return;
+        pendingDialogScanQueued = true;
+        /* 用 setTimeout(0) 而非 rAF：后台标签页里 rAF 会暂停，嵌套 dialog 的发现
+           不能等到标签页回到前台；同一任务内的连续插入仍会合并成一次扫描。 */
+        pendingDialogScanHandle = setTimeout(runPendingDialogScan, 0);
+    }
 
     function observeDialogOpen(dialog) {
         if (!dialog || !hostModalOpenObserver) return;
@@ -1384,6 +1423,7 @@
             /* 观察器 B：只做 childList，发现宿主新建或移除的 dialog */
             hostModalScanObserver = new MutationObserver(function (records) {
                 var sawDialog = false;
+                var sawRemovedWhileModal = false;
                 for (var i = 0; i < records.length; i++) {
                     if (records[i].type !== 'childList') continue;
                     var added = records[i].addedNodes;
@@ -1397,21 +1437,26 @@
                             /* NEW-28：快速跳过不可能包含 dialog 的纯文本内联标签 */
                             var tn = node.tagName;
                             if (tn !== 'SPAN' && tn !== 'P' && tn !== 'CODE' && tn !== 'EM' && tn !== 'STRONG' && tn !== 'I' && tn !== 'B') {
-                                /* NEW-30：子树中若存在 dialog，向上标记 sawDialog = true */
-                                if (scanForDialogs(node)) sawDialog = true;
+                                /* NEW-30：子树中若存在 dialog 时由 runPendingDialogScan 标记并同步 */
+                                queueDialogRootScan(node);
                             }
                         }
                     }
-                    /* NEW-35：宿主模态直接从 DOM 移除时同步让位状态，防 kit 载体永久锁死 */
-                    var removed = records[i].removedNodes;
-                    for (var k = 0; k < removed.length; k++) {
-                        var rNode = removed[k];
-                        if (!rNode || rNode.nodeType !== 1) continue;
-                        if (rNode.tagName === 'DIALOG' || (rNode.querySelector && rNode.querySelector('dialog'))) {
-                            sawDialog = true;
+                    /* NEW-35：宿主模态直接从 DOM 移除时同步让位状态，防 kit 载体永久锁死。
+                       v3.1.4：只有当前确有宿主模态才扫描移除子树 —— 常态 0 个模态时移除不会
+                       改变降级判定，跳过逐节点 querySelector('dialog')。 */
+                    if (lastHostModalCount > 0) {
+                        var removed = records[i].removedNodes;
+                        for (var k = 0; k < removed.length; k++) {
+                            var rNode = removed[k];
+                            if (!rNode || rNode.nodeType !== 1) continue;
+                            if (rNode.tagName === 'DIALOG' || (rNode.querySelector && rNode.querySelector('dialog'))) {
+                                sawRemovedWhileModal = true;
+                            }
                         }
                     }
                 }
+                if (sawRemovedWhileModal) syncHostModalState();
                 if (sawDialog) syncHostModalState();
             });
             /* 已有 dialog：逐个挂上 open 属性观察 */
