@@ -6,6 +6,16 @@
 - 新增组件 / 新增 token（不破坏既有 DOM 与取值）：小版本（2.x.0）
 - 重命名类 / token、删除 token、修改 DOM 契约：大版本（x.0.0）
 
+## v3.1.6（2026-12-30）· CI 浏览器 / 压力 / 性能回归门禁（PATCH）
+
+CI 与文档 PATCH：4 个运行资产运行语义零变化；token 数量（112 / 47）、组件类、`!important`（18）、顶层导出（29）、DOM 结构、持久化格式、视觉与兼容矩阵均不变。
+
+- **CI 新增 `browser` job**：`.github/workflows/ci.yml` 在 push / PR（非 tag）上运行，`npm ci` 安装 `playwright-core`，`npx playwright-core install --with-deps chromium` 安装匹配版本 Chromium，把 `chromium.executablePath()` 导出为 `CHROME_PATH`，随后执行完整 `npm run verify:all`（静态 + 浏览器 spec 17 套 + 压力 / 竞态 + e2e + 性能基线）。缺少浏览器时 `verify:all` 会报 SKIP；本 job 因已显式安装并导出 `CHROME_PATH`，不会静默跳过。
+- **静态 `test` job 保持不变**：继续跑 `verify:all -- --no-browser`（Node 20 / 22 矩阵）与下游 4 资产自检；tag 的 `release` job 不变。
+- **文档同步**：README §2 快速开始补充 CI 两段职责；README §10.10 / §11.4、AI-GUIDE 当前与上一版记录、UPGRADING `3.1.5 → 3.1.6`、ROADMAP 发布流水与版本声明 10 处对齐。
+
+验证：`npm test` 374/0；`npm run test:layout-standard` 10/10；`test:api` / `test:v280` / `test:compat` / `tokens:check` / `downstream:check` / `verify:release --self-test` 通过；`npm run verify:all` 11/11（pack v3.1.6、`test:perf` 7/7、`test:browser` 含 `v314-hotpath` 4/4）。
+
 ## v3.1.5（2026-12-30）· 低端设备与软件合成环境玻璃 / 动效降级实测（PATCH）
 
 文档与评估 PATCH：4 个运行资产运行语义零变化；token 数量（112 / 47）、组件类、`!important`（18）、顶层导出（29）、DOM 结构、持久化格式、视觉与兼容矩阵均不变。

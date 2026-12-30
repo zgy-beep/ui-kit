@@ -1,8 +1,16 @@
-# UPGRADING · v3.1.5
+# UPGRADING · v3.1.6
 
-本文件是**常青升级指南**：当前版本是 v3.1.5。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
+本文件是**常青升级指南**：当前版本是 v3.1.6。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
 [MIGRATION-v3.md](MIGRATION-v3.md)**；再往前的历史版本差异见 [MIGRATION-v2.md](MIGRATION-v2.md)。
 下文各节按版本从新到旧排列，历史小节保留其**当时**的版本号，不要拿它当当前版本。
+
+## 3.1.5 → 3.1.6
+
+4 个运行资产除版本号外无任何变化，覆盖即可；无需改业务代码。
+
+- 本版只把浏览器 / 压力 / e2e / 性能基线纳入 GitHub Actions（新增 `browser` job，安装 Chromium 后跑完整 `verify:all`，不允许浏览器段静默 SKIP）。
+- 本地仍可用 `npm run verify:all` 复现同一套门禁；CI 静态 `test` job 保持 `--no-browser`。
+- 覆盖后用 `NVUI.selfCheck({ expect: '3.1.6' })` 核对版本。
 
 ## 3.1.4 → 3.1.5
 
