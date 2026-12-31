@@ -1,7 +1,7 @@
 /**
  * SillyTavern 插件通用 UI Kit · 组件样式
  * ------------------------------------------------------------------
- * 版本：ui-kit v3.5.1；依赖：tokens.css（必须先引入或先拼进来）
+ * 版本：ui-kit v3.5.2；依赖：tokens.css（必须先引入或先拼进来）
  *
  * 本目录是独立项目（自带 package.json / LICENSE / CHANGELOG / test/），
  * 可整目录复制/移动到任意文件夹或仓库，不依赖任何外部文件。
@@ -18,8 +18,9 @@
  *      避免污染酒馆宿主与同页其它扩展；
  *   2. 颜色一律走 token（禁止硬编码 #hex / rgb()），换主题只改 tokens.css；
  *   3. !important 只允许出现在「对抗宿主全局 checkbox / 表单控件样式」的隔离规则与
- *      prefers-reduced-motion 降级块里；全文件合计 14 条（原有 7 + 宿主表单隔离 7；
- *      v2.7.0 仅把既有 7 条扩展到 opt-in 的 .nvui-form-scope，不新增声明）。
+ *      prefers-reduced-motion 降级块里；全文件合计 18 条（宿主 checkbox 隔离 2 +
+ *      表单控件隔离 5 + option/optgroup 2 + force 玻璃 4 + reduced-motion 5）。
+ *      （v3.5.2 C5：旧注释「14 条」漂移已修正。）
  *
  * 组件清单（预览：ui-kit/preview.html；规范：ui-kit/README.md）：
  *   作用域 / top-layer 载体 / 浮层与弹窗（玻璃 + 进出场）/ 图标按钮 / 按钮与按钮组 /
@@ -106,6 +107,9 @@ dialog.nvui-tl {
     margin: 0;
     padding: 0;
     border: none;
+    /* v3.5.2（C7 复核）：保留 width:100vw —— 实测去掉后（仅靠 inset:0 拉伸）
+       载体命中链断裂（elementFromPoint 落到 HTML，CDP 触摸与 click 全部失效），
+       与 Chrome UA dialog 默认 width 语义冲突；滚动条白缝是可接受的已知代价。 */
     width: 100vw;
     height: 100vh;
     height: 100dvh;
@@ -399,8 +403,12 @@ dialog.nvui-tl > .nvui-toast-stack {
     box-shadow: inset 0 1px 0 var(--nvui-glass-highlight);
 }
 
-.nvui-btn.is-primary:hover {
-    background: var(--nvui-accent-strong-hover);
+/* v3.5.2（C11）：hover 态包进 @media (hover: hover) —— 触屏设备上 hover 会在
+   点按后粘滞，按钮看起来像还处于按下状态。悬停依赖鼠标/触控板，不包悬停设备。 */
+@media (hover: hover) {
+    .nvui-btn.is-primary:hover {
+        background: var(--nvui-accent-strong-hover);
+    }
 }
 
 .nvui-btn.is-secondary {
@@ -408,9 +416,11 @@ dialog.nvui-tl > .nvui-toast-stack {
     color: var(--nvui-accent-2);
 }
 
-.nvui-btn.is-secondary:hover {
-    background: var(--nvui-accent-bg-hover);
-    color: var(--nvui-text);
+@media (hover: hover) {
+    .nvui-btn.is-secondary:hover {
+        background: var(--nvui-accent-bg-hover);
+        color: var(--nvui-text);
+    }
 }
 
 .nvui-btn.is-ghost {
@@ -419,9 +429,11 @@ dialog.nvui-tl > .nvui-toast-stack {
     color: var(--nvui-text-2);
 }
 
-.nvui-btn.is-ghost:hover {
-    background: var(--nvui-block-bg-2);
-    color: var(--nvui-text);
+@media (hover: hover) {
+    .nvui-btn.is-ghost:hover {
+        background: var(--nvui-block-bg-2);
+        color: var(--nvui-text);
+    }
 }
 
 .nvui-btn.is-danger {
@@ -429,9 +441,11 @@ dialog.nvui-tl > .nvui-toast-stack {
     color: var(--nvui-danger);
 }
 
-.nvui-btn.is-danger:hover {
-    background: var(--nvui-danger-line);
-    color: var(--nvui-text);
+@media (hover: hover) {
+    .nvui-btn.is-danger:hover {
+        background: var(--nvui-danger-line);
+        color: var(--nvui-text);
+    }
 }
 
 .nvui-btn.is-sm {
@@ -506,6 +520,14 @@ dialog.nvui-tl > .nvui-toast-stack {
 
 .nvui-switch-row:last-child {
     border-bottom: none;
+}
+
+/* v3.5.2（C13）：整行 hover 反馈 —— 此前只有开关本体有 hover 态，
+   行级可点击区域（label 全宽）在鼠标悬停时无任何指示。 */
+@media (hover: hover) {
+    .nvui-switch-row:hover > span {
+        color: var(--nvui-text);
+    }
 }
 
 .nvui-switch-row > span {
@@ -800,7 +822,8 @@ dialog.nvui-tl > .nvui-toast-stack {
 }
 
 .nvui-input:focus-visible {
-    /* v2.1.1：单圈 1.5px 焦点环，不再叠加内圈描边（避免「双描边」显得笨重） */
+    /* v2.1.1：单圈焦点环（宽度走 --nvui-focus-ring-w = 2px token），不再叠加内圈描边
+       （避免「双描边」显得笨重）。（v3.5.2 C5：旧注释「1.5px」漂移已修正。） */
     outline: var(--nvui-focus-ring-w) solid var(--nvui-focus-ring-color);
     outline-offset: var(--nvui-focus-ring-offset);
 }
@@ -895,27 +918,33 @@ dialog.nvui-tl textarea.nvui-input:hover,
  * ISSUES #12：optgroup 行同样需要 token 底色；否则 Windows Chrome 原生弹层会把
  * group 行画在浅色默认底上，与 --nvui-text 形成白底浅字。
  * 复用本规则已有的 2 条 !important 声明，不新增声明、不扩大 !important 预算；
- * .nvui-form-scope 仅复用既有 option 选择器，不另起规则（门禁见 test-ui-kit.js）。 */
+ * v3.5.2（C1）：.nvui-form-scope 分支补齐 optgroup（此前只有 option）。 */
 dialog.nvui-tl select.nvui-input option,
 dialog.nvui-tl select.nvui-input optgroup,
 .nvui-panel select.nvui-input option,
 .nvui-panel select.nvui-input optgroup,
-.nvui-form-scope select.nvui-input option {
+.nvui-form-scope select.nvui-input option,
+.nvui-form-scope select.nvui-input optgroup {
     background: var(--nvui-bg-2) !important;
     color: var(--nvui-text) !important;
 }
 
 /* ISSUES #12：原生 select 弹层跟随 Kit 主题。只作用于两个真实载体，载体外保持
- * 宿主 color-scheme；浅色主题类可放在祖先或载体自身上。 */
+ * 宿主 color-scheme；浅色主题类可放在祖先或载体自身上。
+ * v3.5.2（C1）：补 .nvui-form-scope 分支 —— 宿主表单隔离作用域内的 select
+ * 弹层此前不跟随 Kit 主题，浅色主题下弹出原生深色列表。 */
 dialog.nvui-tl select.nvui-input,
-.nvui-panel select.nvui-input {
+.nvui-panel select.nvui-input,
+.nvui-form-scope select.nvui-input {
     color-scheme: dark;
 }
 
 .nvui-theme-light dialog.nvui-tl select.nvui-input,
 .nvui-theme-light .nvui-panel select.nvui-input,
+.nvui-theme-light .nvui-form-scope select.nvui-input,
 dialog.nvui-tl.nvui-theme-light select.nvui-input,
-.nvui-panel.nvui-theme-light select.nvui-input {
+.nvui-panel.nvui-theme-light select.nvui-input,
+.nvui-form-scope.nvui-theme-light select.nvui-input {
     color-scheme: light;
 }
 
@@ -1275,7 +1304,9 @@ dialog.nvui-tl.nvui-theme-light select.nvui-input,
     align-items: baseline;
     gap: var(--nvui-space-1) var(--nvui-space-2);
     padding-top: var(--nvui-space-15);
-    border-top: 1px dashed var(--nvui-line);
+    /* v3.5.2（C15）：虚线从 --nvui-line（5% α）提到 --nvui-line-2（8% α）——
+       0.05 的虚线在玻璃表面上基本不可见，状态行与正文失去分隔暗示。 */
+    border-top: 1px dashed var(--nvui-line-2);
     color: var(--nvui-text-2);
     font-size: var(--nvui-fs-sm);
     line-height: var(--nvui-lh-normal);
@@ -1486,10 +1517,16 @@ dialog.nvui-tl.nvui-theme-light select.nvui-input,
     display: block;
     overflow: hidden;
     height: 100%;
-    width: 0;
+    /* v3.5.2（C9）：宽度载体由 width: N% 改为 transform: scaleX(N/100) ——
+       改 width 每次都触发 layout + paint，拖动进度 / 高频更新时全页 reflow；
+       scaleX 是纯合成器变换，动画期间主线程零开销。origin 固定左缘。
+       下游仍可写 `transform: scaleX(.5)` 或回退 `width: 50%; transform: none`。 */
+    width: 100%;
     border-radius: inherit;
     background: var(--nvui-accent);
-    transition: width var(--nvui-duration-slow) var(--nvui-ease-emphasized);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    transition: transform var(--nvui-duration-slow) var(--nvui-ease-emphasized);
 }
 
 /* v2.0.1：进度条上叠一层缓慢扫光，让进度变化更有「进行中」的流动感 */
@@ -1508,10 +1545,12 @@ dialog.nvui-tl.nvui-theme-light select.nvui-input,
  * 扫光是「进行中」的语义装饰 —— 0% 还没开始、100% 已经结束，此时继续跑
  * 无限循环动画纯属浪费合成层资源。状态类由 NVUI.progress().setValue() 自动
  * 维护；手写 DOM 时可按需手动加 .is-idle / .is-complete（可选，不加则行为同旧版）。
- * 不确定进度（is-indeterminate）永远保持扫光，因为它本身就表示「进行中」。 */
+ * 不确定进度（is-indeterminate）永远保持扫光，因为它本身就表示「进行中」。
+ * v3.5.2（C14）：空闲 / 完成时 will-change 一并释放，别让常驻合成层空转。 */
 .nvui-progress.is-idle .nvui-progress-bar::after,
 .nvui-progress.is-complete .nvui-progress-bar::after {
     animation: none;
+    will-change: auto;
 }
 
 .nvui-progress.is-ok .nvui-progress-bar {
@@ -1526,9 +1565,12 @@ dialog.nvui-tl.nvui-theme-light select.nvui-input,
     background: var(--nvui-danger);
 }
 
-/* 不确定进度：条宽 40%，循环平移（transform 动画，不触发布局） */
+/* 不确定进度：条宽 40%，循环平移（transform 动画，不触发布局）
+   v3.5.2（C9）：显式 transform:none —— 基础态现在是 scaleX(0)，
+   reduced-motion 关掉动画后会落到基础态，没有这条不确定进度会整条消失。 */
 .nvui-progress.is-indeterminate .nvui-progress-bar {
     width: 40%;
+    transform: none;
     animation: nvui-progress-indeterminate var(--nvui-shimmer-duration) var(--nvui-ease-standard) infinite;
 }
 
@@ -2183,10 +2225,13 @@ dialog.nvui-tl.nvui-theme-light select.nvui-input,
  * ========================================================================== */
 .nvui-overlay.is-panel {
     padding: var(--nvui-space-4);
-    /* v2.7.2 面板态玻璃：遮罩更透 + 更强磨砂，让面板背后的内容可见并被明显模糊 */
+    /* v2.7.2 面板态玻璃：遮罩更透，让面板背后的内容可见并被模糊。
+       v3.5.2（C2）：color-mix 前置实心回退 —— 不识别 color-mix 的旧浏览器
+       此前会得到透明背景，文字直接压在宿主内容上。 */
+    background: var(--nvui-bg);
     background: color-mix(in srgb, var(--nvui-bg) 20%, transparent);
-    -webkit-backdrop-filter: blur(calc(var(--nvui-glass-blur-sm) * 2)) saturate(160%);
-    backdrop-filter: blur(calc(var(--nvui-glass-blur-sm) * 2)) saturate(160%);
+    /* v3.5.2（C8）：去掉 overlay 自身的 24px 大 blur —— 面板已带更强磨砂，
+       遮罩层再模糊一次是双层合成开销，低端机上打开面板帧时间翻倍。 */
 }
 
 .nvui-panel {
@@ -2202,7 +2247,9 @@ dialog.nvui-tl.nvui-theme-light select.nvui-input,
     min-height: 0;
     overflow: hidden;
     /* v2.7.2 面板态玻璃：透明面板 + 背后强模糊；顶部保留一层 token 派生柔光，
-     * 让玻璃有受光感而不是一块纯色板。 */
+     * 让玻璃有受光感而不是一块纯色板。
+     * v3.5.2（C2）：color-mix 前置实心回退（同 overlay）。 */
+    background: var(--nvui-bg-2);
     background:
         linear-gradient(160deg, var(--nvui-block-bg), transparent 42%),
         color-mix(in srgb, var(--nvui-bg) 30%, transparent);
@@ -2224,8 +2271,10 @@ dialog.nvui-tl.nvui-theme-light select.nvui-input,
     position: absolute;
     right: 3px;
     bottom: 3px;
-    width: 18px;
-    height: 18px;
+    /* v3.5.2（C3）：18×18 低于 WCAG 2.5.8 的 24px 最小触达目标；
+       放大到 24×24，斜纹视觉仍固定 10×10（background-size 居中，不走 spacing 刻度）。 */
+    width: 24px;
+    height: 24px;
     border-radius: var(--nvui-radius-sm);
     cursor: nwse-resize;
     /* 触屏拖拽不要被浏览器当成滚动 */
@@ -2236,8 +2285,9 @@ dialog.nvui-tl.nvui-theme-light select.nvui-input,
         var(--nvui-text-3) 0 1.5px,
         transparent 1.5px 4px
     );
-    background-clip: content-box;
-    padding: var(--nvui-space-1);
+    background-size: 10px 10px;
+    background-repeat: no-repeat;
+    background-position: center;
     box-sizing: border-box;
 }
 
@@ -2269,12 +2319,14 @@ dialog.nvui-tl.nvui-theme-light select.nvui-input,
 .nvui-theme-light .nvui-overlay.is-panel,
 .nvui-theme-light dialog.nvui-tl .nvui-overlay.is-panel,
 dialog.nvui-tl.nvui-theme-light .nvui-overlay.is-panel {
+    background: var(--nvui-bg);   /* v3.5.2（C2）：color-mix 前置回退 */
     background: color-mix(in srgb, var(--nvui-bg) 22%, transparent);
 }
 
 .nvui-theme-light .nvui-panel,
 .nvui-theme-light dialog.nvui-tl .nvui-panel,
 dialog.nvui-tl.nvui-theme-light .nvui-panel {
+    background: var(--nvui-bg-2);   /* v3.5.2（C2）：color-mix 前置回退 */
     background:
         linear-gradient(160deg, var(--nvui-block-bg), transparent 42%),
         color-mix(in srgb, var(--nvui-bg) 62%, transparent);
@@ -2284,9 +2336,13 @@ dialog.nvui-tl.nvui-theme-light .nvui-panel {
 
 /* v3.1.3：force 玻璃的浅色配方变量。force 只负责压过宿主 Fast UI 的 no-blur，
    不应连带覆盖浅色主题的玻璃底/模糊（此前面板会落回深色 30% + brightness 1.12）。
-   定义在 .nvui-theme-light 上，祖先（body/scope）与载体自身两种写法都能继承到。 */
+   定义在 .nvui-theme-light 上，祖先（body/scope）与载体自身两种写法都能继承到。
+   v3.5.2（C2）：自定义属性同样做无 color-mix 前置回退 —— 自定义属性级联取最后
+   一个有效声明，旧浏览器会落到前一条实心底。 */
 .nvui-theme-light {
+    --nvui-force-overlay-bg: var(--nvui-bg);
     --nvui-force-overlay-bg: color-mix(in srgb, var(--nvui-bg) 22%, transparent);
+    --nvui-force-panel-bg: var(--nvui-bg-2);
     --nvui-force-panel-bg:
         linear-gradient(160deg, var(--nvui-block-bg), transparent 42%),
         color-mix(in srgb, var(--nvui-bg) 62%, transparent);
@@ -2297,12 +2353,12 @@ dialog.nvui-tl.nvui-theme-light .nvui-panel {
  * 旧版 `.nvui-panel`（0,1,0）会按扩展加载顺序覆盖新版基础规则。这里用
  * `dialog.nvui-tl` 作用域（0,2,1）提高 specificity，保证新版玻璃在真实宿主里生效。 */
 dialog.nvui-tl .nvui-overlay.is-panel {
+    background: var(--nvui-bg);   /* v3.5.2（C2）：color-mix 前置回退 */
     background: color-mix(in srgb, var(--nvui-bg) 20%, transparent);
-    -webkit-backdrop-filter: blur(calc(var(--nvui-glass-blur-sm) * 2)) saturate(160%);
-    backdrop-filter: blur(calc(var(--nvui-glass-blur-sm) * 2)) saturate(160%);
 }
 
 dialog.nvui-tl .nvui-panel {
+    background: var(--nvui-bg-2);   /* v3.5.2（C2）：color-mix 前置回退 */
     background:
         linear-gradient(160deg, var(--nvui-block-bg), transparent 42%),
         color-mix(in srgb, var(--nvui-bg) 30%, transparent);
@@ -2311,6 +2367,7 @@ dialog.nvui-tl .nvui-panel {
 }
 
 .nvui-theme-light dialog.nvui-tl .nvui-panel {
+    background: var(--nvui-bg-2);   /* v3.5.2（C2）：color-mix 前置回退 */
     background:
         linear-gradient(160deg, var(--nvui-block-bg), transparent 42%),
         color-mix(in srgb, var(--nvui-bg) 62%, transparent);
@@ -2336,6 +2393,27 @@ dialog.nvui-tl[data-nvui-glass="force"] .nvui-panel {
         color-mix(in srgb, var(--nvui-bg) 30%, transparent)) !important;
     -webkit-backdrop-filter: var(--nvui-force-panel-filter, blur(calc(var(--nvui-glass-blur) * 2.4)) saturate(190%) brightness(1.12));
     backdrop-filter: var(--nvui-force-panel-filter, blur(calc(var(--nvui-glass-blur) * 2.4)) saturate(190%) brightness(1.12)) !important;
+}
+
+/* v3.5.2（C4）：prefers-contrast: more —— 高对比偏好下去玻璃与半透明底，
+   落到 token 实心底保证文字对比度；选择器覆盖深浅两主题与两种载体写法
+   （media 不加权重，必须逐个点名）。位置在 force 玻璃之后、glass-fallback
+   实心规则之前 —— force 为显式 opt-in 仍优先，玻璃回退本身已是实心无冲突。 */
+@media (prefers-contrast: more) {
+    .nvui-overlay.is-panel,
+    .nvui-theme-light .nvui-overlay.is-panel,
+    .nvui-theme-light dialog.nvui-tl .nvui-overlay.is-panel,
+    dialog.nvui-tl.nvui-theme-light .nvui-overlay.is-panel,
+    dialog.nvui-tl .nvui-overlay.is-panel,
+    .nvui-panel,
+    .nvui-theme-light .nvui-panel,
+    .nvui-theme-light dialog.nvui-tl .nvui-panel,
+    dialog.nvui-tl.nvui-theme-light .nvui-panel,
+    dialog.nvui-tl .nvui-panel {
+        background: var(--nvui-bg);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
 }
 
 .nvui-panel-header {
@@ -2404,7 +2482,9 @@ dialog.nvui-tl[data-nvui-glass="force"] .nvui-panel {
     flex-shrink: 0;
     padding: var(--nvui-space-05) var(--nvui-space-2);
     border: none;
-    outline: none;
+    /* v3.5.2（C6）：删掉基础态冗余 outline:none —— 聚焦环由 :focus-visible 提供，
+       非聚焦本来就不画 outline；删掉后键盘用户在 :focus:not(:focus-visible)
+       之外不会再被吞掉 UA 焦点指示。 */
     border-radius: var(--nvui-radius-pill);
     background: var(--nvui-accent-bg);
     color: var(--nvui-accent-2);
@@ -2427,6 +2507,13 @@ dialog.nvui-tl[data-nvui-glass="force"] .nvui-panel {
 
 .nvui-update-pill:active {
     transform: scale(0.95);
+}
+
+/* v3.5.2（C6）：禁用态此前无样式，与可点击态无法区分 */
+.nvui-update-pill:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
 }
 
 .nvui-update-pill:focus-visible {
@@ -2822,7 +2909,8 @@ dialog.nvui-tl[data-nvui-glass="force"] .nvui-panel {
  *       点名而非通配，是为了**不波及宿主元素**（宿主 DOM 树庞大，通配会误伤）。
  *
  * 两层共用同一组 !important 声明（本块 5 个）；§7.1 宿主表单隔离 7 个。
- * 全文件合计 14 个（原有 7 + 宿主表单隔离 7）。
+ * 全文件合计 18 个（checkbox 隔离 2 + 表单隔离 5 + option/optgroup 2 + force 4 + 本块 5）。
+ * （v3.5.2 C5：旧注释「14 个」漂移已修正。）
  */
 @media (prefers-reduced-motion: reduce) {
     .nvui-scope *,
@@ -3009,8 +3097,13 @@ dialog.nvui-tl[data-nvui-glass="force"] .nvui-panel {
         box-shadow: none;
     }
 
+    /* v3.5.2（C10）：去掉无意义的 :not([hidden])（hidden 元素本就不渲染），
+       并补齐开关 / 独立复选框的边框 —— forced-colors 会清掉它们的底色，
+       没有边框时 on/off 状态完全不可见。 */
     .nvui-btn:not([hidden]),
-    .nvui-icon-btn {
+    .nvui-icon-btn,
+    .nvui-switch-row input[type="checkbox"],
+    .nvui-checkbox {
         border: 1px solid ButtonText;
     }
 

@@ -22,7 +22,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
-      - name: 一键门禁（静态 + 打包；无 Chrome 自动跳过浏览器段）
+          cache: npm
+      - name: 安装开发期依赖（eslint / playwright-core）
+        run: npm ci
+      - name: 一键门禁（lint + 静态 + 打包；无 Chrome 自动跳过浏览器段）
         run: npm run verify:all -- --no-browser
       - name: 下游 4 资产自检
         run: |

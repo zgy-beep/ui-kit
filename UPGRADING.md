@@ -1,8 +1,17 @@
-# UPGRADING · v3.5.1
+# UPGRADING · v3.5.2
 
-本文件是**常青升级指南**：当前版本是 v3.5.1。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
+本文件是**常青升级指南**：当前版本是 v3.5.2。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
 [MIGRATION-v3.md](MIGRATION-v3.md)**；再往前的历史版本差异见 [MIGRATION-v2.md](MIGRATION-v2.md)。
 下文各节按版本从新到旧排列，历史小节保留其**当时**的版本号，不要拿它当当前版本。
+
+## 3.5.1 → 3.5.2
+
+覆盖 `tokens.css`、`components.css`、`nvui-api.js`、`tokens.json` 即可；这是全面审查收口 PATCH，**默认调用 100% 兼容**，既有调用无需改代码（token 113 / 48、组件类 84、顶层导出 29、`!important` 18、DOM 契约与持久化格式均不变）。
+
+- **行为变化（默认不可见，仅边界输入受影响）**：`showToast` 的 `type` 现在按白名单归一化——白名单外的值（含 `'closing'`、Symbol）回退中性样式；`Symbol` 传给 `id` / `placeholder` / 焦点选择器 / 玻璃模式 / toast 文案不再抛 TypeError，按空串降级；`createPanel` 的 `mount.appendChild` 抛错时返回 `null` 并回收已创建子系统（此前返回 `null` 但监听泄漏）。
+- **视觉变化**：进度条从 `width: N%` 改为 `transform: scaleX()`（下游若直接写 `bar.style.width` 需改写 `style.transform = 'scaleX(...)'` 或 `width` + `transform: none`）；桌面面板遮罩层不再自带 backdrop-filter（面板磨砂保留，视觉更干净）；resize 手柄放大到 24×24（斜纹视觉 10×10 不变）；按钮 / 开关行 hover 包在 `@media (hover: hover)` 内。
+- **工程**：`npm run lint` 接入 `verify:all` 第 0 步与 CI（12 步）；新增 `test:robust`（`test/v352-robustness.spec.js`）并进 `test:browser` 链；`test:swipeclose` 增至 18 项（S18）。
+- 覆盖后用 `NVUI.selfCheck({ expect: '3.5.2' })` 核对版本；可运行 `npm run lint` 与完整门禁复验。
 
 ## 3.5.0 → 3.5.1
 

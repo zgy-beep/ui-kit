@@ -220,11 +220,11 @@ function record(id, name, pass, detail, ms) {
         return {
             pass: track.getAttribute('aria-valuenow') === '66'
                 && value.textContent === '66%'
-                && bar.style.width === '66%',
+                && bar.style.transform === 'scaleX(0.66)',   // v3.5.2（C9）：width → transform
             detail: JSON.stringify({
                 aria: track.getAttribute('aria-valuenow'),
                 text: value.textContent,
-                width: bar.style.width,
+                transform: bar.style.transform,
             }),
         };
     });

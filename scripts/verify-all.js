@@ -7,7 +7,7 @@
  * 不报错；任何断言失败都以非零退出码结束。
  *
  * 顺序固定：
- *   test → test:api → test:v280 → test:compat → downstream:check → verify:release
+ *   lint → test → test:api → test:v280 → test:compat → downstream:check → verify:release
  *   → pack + 产物校验 → test:browser → test:stress → test:e2e → test:perf
  *
  * 用法：
@@ -38,6 +38,8 @@ const onlyArg = (argv.find((a) => a.startsWith('--only=')) || '').slice('--only=
 const only = onlyArg ? onlyArg.split(',').map((s) => s.trim()).filter(Boolean) : null;
 
 const steps = [
+    /* v3.5.2（E1）：lint 作为第 0 步 —— 语法/风格问题在最快的一步暴露，不再等静态套件跑完 */
+    { name: 'lint', label: '代码风格（npm run lint）', cmd: ['npm', ['run', 'lint']] },
     { name: 'test', label: '静态规范（npm test）', cmd: ['npm', ['test']] },
     { name: 'api', label: '导出面冻结（test:api）', cmd: ['npm', ['run', 'test:api']] },
     { name: 'v280', label: 'v2.8.x 契约（test:v280）', cmd: ['npm', ['run', 'test:v280']] },

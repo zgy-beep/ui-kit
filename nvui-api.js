@@ -1,7 +1,7 @@
 /**
  * SillyTavern NVUI Kit · 可选运行时 API（零依赖）
  * ------------------------------------------------------------------
- * 版本：ui-kit v3.5.1（与 package.json / tokens.css / components.css 版本号保持一致）
+ * 版本：ui-kit v3.5.2（与 package.json / tokens.css / components.css 版本号保持一致）
  * 用途：给插件/其它软件一个「可调用的设计接口」——用函数创建符合本 Kit 规范的面板、
  *       标签页、折叠分组、开关行、输入行、进度条、吐司，自动带上布局标准、无障碍属性、
  *       动效降级与焦点管理，避免每个插件各写一套 DOM。
@@ -52,7 +52,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : this), function () {
     'use strict';
 
-    var VERSION = '3.5.1';
+    var VERSION = '3.5.2';
     var PANEL_CLASS = 'nvui-panel';
     var TOAST_LAYER_ID = 'nvui-api-toast-layer';
 
@@ -325,7 +325,8 @@
      * 也不会让 ARIA 的 IDREF（aria-controls / aria-labelledby）断链。
      */
     function sanitizeIdPart(raw, fallback) {
-        var s = (raw === null || raw === undefined) ? '' : String(raw);
+        /* v3.5.2：typeof symbol 时 String() 返回 'Symbol(...)' 会污染 id，直接按空串处理 */
+        var s = (raw === null || raw === undefined || typeof raw === 'symbol') ? '' : String(raw);
         var safe = s.replace(/[^A-Za-z0-9_-]/g, '_');
         if (!safe) safe = fallback || 'x';
         /* id 不能以数字开头（CSS 选择器与部分工具链不接受） */
@@ -359,6 +360,8 @@
     var FOCUS_SELECTOR_FORBIDDEN = /[<>;{}\\]/;
 
     function resolveFocusFallback(selector) {
+        /* v3.5.2：Symbol 入参按无效选择器静默降级，避免 String(symbol) 拼进警告文本抛 TypeError */
+        if (typeof selector === 'symbol') return null;
         var sel = String(selector).trim();
         if (!sel) return null;
         /* 纯 #id 走 getElementById：不经选择器解析，零注入面 */
@@ -679,12 +682,24 @@
             || (body && body.classList && body.classList.contains('nvui-solid')));
     }
 
+    /* v3.5.2：MediaQueryList 复用缓存 —— matchMedia 每次调用都会新建 MQL 并触发样式系统
+       内部登记；glassSignature 在探测与签名比对热路径上反复查询同一 query，改走缓存。 */
+    var mqlCache = null;
+
+    function getMql(query) {
+        if (!mqlCache) mqlCache = Object.create(null);
+        if (mqlCache[query] === undefined) {
+            try { mqlCache[query] = window.matchMedia(query); }
+            catch (err) { mqlCache[query] = null; }
+        }
+        return mqlCache[query];
+    }
+
     function glassSignature() {
         if (!isDomAvailable()) return 'node';
         var reduce = '0';
-        try {
-            if (window.matchMedia && window.matchMedia('(prefers-reduced-transparency: reduce)').matches) reduce = '1';
-        } catch (err) { /* matchMedia 不可用时忽略 */ }
+        var reduceMql = getMql('(prefers-reduced-transparency: reduce)');
+        if (reduceMql && reduceMql.matches) reduce = '1';
         var rootClass = (document.documentElement.className || '')
             .replace(/\bnvui-glass-fallback\b/, '').replace(/\s+/g, ' ').trim();
         return [
@@ -810,7 +825,7 @@
     var GLASS_MODES = ['auto', 'force', 'solid'];
 
     function normalizeGlassMode(value) {
-        if (value === undefined || value === null || value === '') return 'auto';
+        if (value === undefined || value === null || value === '' || typeof value === 'symbol') return 'auto';
         var mode = String(value).toLowerCase();
         if (GLASS_MODES.indexOf(mode) === -1) {
             warn('glass 模式 "' + value + '" 无效，已回退 auto（可选 auto/force/solid）');
@@ -1084,7 +1099,10 @@
                 warn('inputRow(): type="' + type + '" 不接受程序赋值，已忽略 value');
             }
         }
-        if (opts.placeholder) input.placeholder = opts.placeholder;
+        /* v3.5.2：Symbol 入参会让 placeholder setter 抛 TypeError，收窄为字符串 */
+        if (opts.placeholder && typeof opts.placeholder !== 'symbol') {
+            input.placeholder = String(opts.placeholder);
+        }
         /* min / max / step 以字符串落到属性：date / time 的约束是 '2024-01-01' / '08:00'，
            number 的 step 允许 'any' —— 只接受「有限数字」会把这些全部静默丢掉（v3.1.3 修复）。
            NaN / Infinity / 空串 / Symbol 仍丢弃；属性名保持字面量（静态守卫要求）。 */
@@ -1177,7 +1195,9 @@
     /**
      * 进度值归一化：把任意输入（字符串 / NaN / 越界 / null）折算成 [0,100] 的有限数。
      * 初始渲染与 setValue 共用同一份归一化结果，
-     * 保证 aria-valuenow 与 .nvui-progress-bar 的 width 永远一致（自愈）。
+     * 保证 aria-valuenow 与 .nvui-progress-bar 的 scaleX 永远一致（自愈）。
+     * v3.5.2（C9）：宽度载体由 style.width（N%）改为 style.transform（scaleX(N/100)）
+     * —— width 每次更新都触发 layout，scaleX 是纯合成器变换，高频更新零 reflow。
      */
     function normalizeProgressValue(value) {
         /* NEW-45：防范 Symbol 转换抛错 */
@@ -1237,17 +1257,17 @@
         /* 初始渲染与 setValue 必须共用同一份归一化值：
            否则 aria-valuenow（字符串 '80' → 80）与 bar 宽度（仍是 0）会长期不一致。 */
         if (!opts.indeterminate) {
-            bar.style.width = initial + '%';
+            bar.style.transform = 'scaleX(' + (initial / 100) + ')';
             syncActivity(initial);
         } else {
-            /* 不确定进度：宽度由 CSS 的 40% + 扫光动画接管，不写内联 width */
+            /* 不确定进度：宽度由 CSS 的 40% + 扫光动画接管，不写内联 transform */
             syncActivity(initial);
         }
         track.appendChild(bar);
         var valueNode = null;
         track.setValue = function (v) {
             var n = normalizeProgressValue(v);
-            bar.style.width = n + '%';
+            bar.style.transform = 'scaleX(' + (n / 100) + ')';
             track.setAttribute('aria-valuenow', String(n));
             if (valueNode) valueNode.textContent = n + '%';
             syncActivity(n);
@@ -1444,7 +1464,12 @@
     }
 
     function queueDialogRootScan(root) {
-        pendingDialogRoots.push(root);
+        if (!root) return;
+        /* v3.5.2：同一根可能被宿主批量插入重复入队，去重后再入队 */
+        if (pendingDialogRoots.indexOf(root) === -1) pendingDialogRoots.push(root);
+        /* v3.5.2：队列无上限时极端宿主（连续插入大量深子树）会无限增长；
+           超过 8 个根退化为 documentElement 全量单扫 —— 每帧至多一次，代价可控 */
+        if (pendingDialogRoots.length >= 8) pendingDialogRoots = [document.documentElement];
         if (pendingDialogScanQueued) return;
         pendingDialogScanQueued = true;
         /* 用 setTimeout(0) 而非 rAF：后台标签页里 rAF 会暂停，嵌套 dialog 的发现
@@ -1642,7 +1667,9 @@
     }
 
     function layoutStorageKeys(id) {
-        var raw = String(id);
+        /* v3.5.2：空 id（含 Symbol）返回 null —— 否则会写出 'nvui_state_:' 这类垃圾键 */
+        var raw = (id === null || id === undefined || typeof id === 'symbol') ? '' : String(id);
+        if (!raw) return null;
         var normalized = sanitizeIdPart(raw, 'nvui-panel');
         var legacy = 'nvui_state_' + normalized;
         if (raw === normalized) return { key: legacy, legacy: null, owner: raw };
@@ -1658,6 +1685,8 @@
     function clearLayoutState(id, storageAdapter) {
         if (!id) return;
         var keys = layoutStorageKeys(id);
+        /* v3.5.2：layoutStorageKeys 对空 id 返回 null（Symbol / 空串），直接跳过 */
+        if (!keys) return;
         var storage = storageAdapter || defaultStorageAdapter;
         mutateStoredLayout(storage, keys.key, function () {
             if (keys.legacy && typeof storage.set === 'function') {
@@ -1744,11 +1773,19 @@
             out.size = {
                 w: (typeof size.w === 'number') ? size.w : ((typeof size.width === 'number') ? size.width : null),
                 h: (typeof size.h === 'number') ? size.h : ((typeof size.height === 'number') ? size.height : null),
-                mode: size.isMaximized ? 'maximized'
-                    : ((typeof size.mode === 'string' && size.mode) ? size.mode : 'normal'),
+                mode: size.isMaximized ? 'maximized' : normalizeLayoutMode(size.mode),
             };
         }
         return out;
+    }
+
+    /* v3.5.2：size.mode 枚举收窄 —— 存储态可能被外部手工改写成任意字符串，
+       读回时钳到三枚举之一，避免 is-maximized / width-only 分支判断落空。 */
+    var LAYOUT_SIZE_MODES = ['normal', 'maximized', 'width-only'];
+
+    function normalizeLayoutMode(value) {
+        if (typeof value !== 'string' || LAYOUT_SIZE_MODES.indexOf(value) === -1) return 'normal';
+        return value;
     }
 
     function cloneLayoutState(state) {
@@ -1759,7 +1796,7 @@
             out.size = {
                 w: (typeof state.size.w === 'number' && !isNaN(state.size.w)) ? state.size.w : null,
                 h: (typeof state.size.h === 'number' && !isNaN(state.size.h)) ? state.size.h : null,
-                mode: (typeof state.size.mode === 'string' && state.size.mode) ? state.size.mode : 'normal',
+                mode: normalizeLayoutMode(state.size.mode),
             };
         } else {
             out.size = null;
@@ -2285,7 +2322,9 @@
         } else if (opts.persist) {
             ctx.warn('createPanel(): 无效 persist 配置，已忽略');
         }
-        var storageId = opts.id || id;
+        /* v3.5.2（B6）：opts.id 为 Symbol 时落回已消毒的派生 id —— layoutStorageKeys
+           对 Symbol 返回 null，直接透传会在读取 keys.key 处抛 TypeError。 */
+        var storageId = (opts.id === null || opts.id === undefined || typeof opts.id === 'symbol') ? id : opts.id;
         var keys = layoutStorageKeys(storageId);
         var storageKey = keys.key;
         var storage = persistConfig ? persistConfig.storage : null;
@@ -3314,6 +3353,9 @@
             else if (tabs.length && panes.get(tabs[0].domKey)) pane = panes.get(tabs[0].domKey);
             if (!pane) pane = body;
             appendNode(pane, node);
+            /* v3.5.2（P4-1）：运行期 append 会改变 pane 高度，ResizeObserver 只观察了
+               创建时的子节点，追加内容后必须手动重算滚动渐隐 */
+            if (typeof ctx.onAppended === 'function') ctx.onAppended();
             return node;
         }
 
@@ -3421,6 +3463,11 @@
         var minW = 320;
         var minH = 240;
         var drag = null;
+        /* v3.5.2（P1）：pointermove 用 rAF 合并 —— 拖拽时每个指针事件都会经 write() 触发
+           persist.setSize + applyClamping（读 offsetWidth/offsetHeight 强制布局），
+           高刷鼠标下每秒数百次；合并到每帧一次后 IO 与布局开销线性于帧率而非事件率。 */
+        var dragFrame = 0;
+        var dragLast = null;
 
         var defaultOpts = ctx.opts || {};
         var grip = el('div', 'nvui-resize', {
@@ -3492,20 +3539,42 @@
             if (isDisposed()) return;
             if (typeof event.button === 'number' && event.button !== 0) return;
             drag = { x: event.clientX, y: event.clientY, w: panel.offsetWidth, h: panel.offsetHeight };
-            try { grip.setPointerCapture(event.pointerId); } catch (e) {}
+            /* v3.5.2（B8）：setPointerCapture 在宿主重写或节点脱离文档时会抛错；
+               失败时指针移出手柄后 pointermove 不再来，is-dragging 会永久卡死。
+               兜底 = 拖拽期间挂 window 级 pointerup/pointercancel 收尾（结束即摘）。 */
+            try { grip.setPointerCapture(event.pointerId); } catch (e) { /* 兜底监听接管 */ }
+            on(window, 'pointerup', endDrag);
+            on(window, 'pointercancel', endDrag);
             grip.classList.add('is-dragging');
             event.preventDefault();
         }
 
         function onPointerMove(event) {
             if (!drag) return;
-            write(drag.w + (event.clientX - drag.x), drag.h + (event.clientY - drag.y));
+            dragLast = { x: event.clientX, y: event.clientY };
+            if (dragFrame) return;
+            dragFrame = requestAnimationFrame(function () {
+                dragFrame = 0;
+                if (!drag || !dragLast) return;
+                write(drag.w + (dragLast.x - drag.x), drag.h + (dragLast.y - drag.y));
+            });
         }
 
         function endDrag(event) {
             if (!drag) return;
+            var d = drag;
             drag = null;
-            try { grip.releasePointerCapture(event.pointerId); } catch (e) {}
+            /* v3.5.2：结束时若还有未执行的 rAF，先同步落盘最后一次指针位置 ——
+               快速拖放（pointerup 先于下一帧）不能把最终尺寸丢掉 */
+            if (dragFrame) {
+                cancelAnimationFrame(dragFrame);
+                dragFrame = 0;
+                if (dragLast) write(d.w + (dragLast.x - d.x), d.h + (dragLast.y - d.y));
+            }
+            dragLast = null;
+            off(window, 'pointerup', endDrag);
+            off(window, 'pointercancel', endDrag);
+            try { grip.releasePointerCapture(event && event.pointerId); } catch (e) {}
             grip.classList.remove('is-dragging');
         }
 
@@ -3526,6 +3595,11 @@
             sync: syncValue,
             dispose: function () {
                 drag = null;
+                dragLast = null;
+                if (dragFrame) { cancelAnimationFrame(dragFrame); dragFrame = 0; }
+                /* v3.5.2（B8）：拖拽中途 dispose 也要摘掉 window 级兜底监听 */
+                off(window, 'pointerup', endDrag);
+                off(window, 'pointercancel', endDrag);
                 off(grip, 'keydown', onKeyDown);
                 off(grip, 'pointerdown', onPointerDown);
                 off(grip, 'pointermove', onPointerMove);
@@ -3572,7 +3646,8 @@
 
         function isDrawer() {
             if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
-            try { return window.matchMedia('(max-width: 600px)').matches; } catch (err) { return false; }
+            var mql = getMql('(max-width: 600px)');   /* v3.5.2：复用 MQL 缓存 */
+            return !!(mql && mql.matches);
         }
 
         function findTouch(list, id) {
@@ -3634,8 +3709,6 @@
             if (isDisposed() || !isDrawer()) return;
             if (!overlay || overlay.hidden || overlay.classList.contains('is-closing')) return;
             if (event.touches && event.touches.length !== 1) { cancelGesture(); return; }
-            clearStyle();
-            suppressUntil = 0;
             var touch = event.touches && event.touches[0];
             var target = event.target;
             if (!touch || !target || !target.closest) return;
@@ -3656,6 +3729,11 @@
                     return;
                 }
             }
+            /* v3.5.2（B7）：clearStyle / suppressUntil 复位移到起点校验全部通过之后 ——
+               原实现落在判定之前，回弹动画未结束时触摸把手以外的任意交互元素
+               都会提前打断 snap-back 动画，把手瞬间跳回初始位造成视觉跳变。 */
+            clearStyle();
+            suppressUntil = 0;
             state = {
                 id: touch.identifier,
                 startX: touch.clientX, startY: touch.clientY,
@@ -3826,6 +3904,17 @@
            所以它本身也必须是合法 id（不能含空格 / 引号 / < >）。 */
         var id = uniqueId(sanitizeIdPart(opts.id || 'nvui-panel', 'nvui-panel'));
         var opener = null;
+        /* 挂载点兜底（NEW-18）：opts.mount 可能无效、document.body 可能未就绪。
+           v3.5.2（B1）：校验前移到子系统创建前，挂载失败返回 null 不再泄漏已建监听。 */
+        var mountNode = opts.mount;
+        if (!mountNode || typeof mountNode.appendChild !== 'function') {
+            if (opts.mount) warn('createPanel(): opts.mount 不是有效节点，已回退到 document.body');
+            mountNode = document.body;
+        }
+        if (!mountNode || typeof mountNode.appendChild !== 'function') {
+            error('createPanel(): 挂载点不可用（opts.mount 与 document.body 均无效），已中止创建');
+            return null;
+        }
 
         /* 宿主若全局禁用了 backdrop-filter，先做实心回退，避免玻璃只剩半透明底色 */
         syncGlassFallback();
@@ -4119,30 +4208,17 @@
 
         append(overlay, panel);
         dialog.appendChild(overlay);
-        /* 挂载点兜底（NEW-18）：opts.mount 可能是无效节点，
-           document.body 也可能尚未就绪（脚本在 <head> 内同步执行）。
-           直接 appendChild 会抛 TypeError 且无提示 —— 这里显式降级并报错。 */
-        var mountNode = opts.mount;
-        if (!mountNode || typeof mountNode.appendChild !== 'function') {
-            if (opts.mount) warn('createPanel(): opts.mount 不是有效节点，已回退到 document.body');
-            mountNode = document.body;
-        }
-        if (!mountNode || typeof mountNode.appendChild !== 'function') {
-            error('createPanel(): 挂载点不可用（opts.mount 与 document.body 均无效），已中止创建');
-            return null;
-        }
-        /* 挂载动作本身也可能抛错（NEW-18 补充）：
-           上面的「类型检查」只能挡住「不是节点」的情况，挡不住
-           「是节点但 appendChild 会失败」—— 例如宿主把 body 换成了
-           自定义元素代理、节点已在一个会被拒绝的文档（XML / 已废弃的
-           HTMLCollection 场景）、或 appendChild 被宿主重写成抛错的实现。
-           无论哪种情况，异常都**不得穿透到调用方**（createPanel 的契约是
-           「失败时返回 null」），否则调用方的 try/catch 会被迫处理一个
-           本该被 kit 内部吸收的错误。失败时显式报 error 级日志并返回 null。 */
+        /* 挂载动作本身也可能抛错（NEW-18 补充）：上面的类型检查挡不住「是节点但
+           appendChild 会失败」（宿主代理节点 / 被拒绝的文档 / 被重写的实现）。
+           异常不得穿透到调用方（createPanel 契约 = 失败返回 null）；
+           v3.5.2（B1）：失败时先回收已创建的子系统再返回 null。 */
         try {
             mountNode.appendChild(dialog);
         } catch (err) {
             error('createPanel(): 面板挂载失败（mountNode.appendChild 抛错），已中止创建', err);
+            persist.cleanup(); glassCtl.dispose(); scrollFade.dispose();
+            if (resizeGrip) resizeGrip.dispose();
+            if (swipeClose) swipeClose.dispose();
             return null;
         }
 
@@ -4223,6 +4299,8 @@
             activeDom: function () { return tabCtl.getActiveDom(); },
             acc: function () { return acc; },
             isDisposed: function () { return disposed; },
+            /* v3.5.2（B4）：追加节点后重算滚动渐隐 */
+            onAppended: function () { if (!disposed && scrollFade) scrollFade.sync(); },
         });
         /**
          * 销毁面板（NEW-16：让宿主能收到 dialog 的 close 事件）。
@@ -4396,10 +4474,30 @@
      * type: 'success' | 'warn' | 'danger' | 'info' | undefined（默认中性）
      * 返回 { element, dismiss }。
      */
+    /* v3.5.2（B2）：吐司类型白名单 —— type 之前直接拼进 className（'is-' + type），
+       传 'closing' 会注入 is-closing 让 dismiss 守卫永远命中、吐司永不消失；
+       传 Symbol 还会在拼接时抛 TypeError。白名单外一律按中性默认处理。
+       注：'info' 是中性默认（无专属 CSS 类），归一化为空串不拼类名。 */
+    var TOAST_TYPES = ['success', 'warn', 'danger', 'info'];
+
+    function normalizeToastType(value) {
+        if (value === null || value === undefined || value === '') return '';
+        var type = (typeof value === 'symbol') ? '' : String(value);
+        if (TOAST_TYPES.indexOf(type) === -1) {
+            warnOnce('toast-type', 'showToast(): type 无效，已按中性处理（可选 success/warn/danger/info）');
+            return '';
+        }
+        return type === 'info' ? '' : type;
+    }
+
     function showToast(options) {
         var opts = options || {};
         var labels = resolveLabels(opts.labels);
-        if (!opts.message) warnOnce('showToast-message', 'showToast(): 缺少 message，将弹出空通知');
+        /* v3.5.2（B3）：message 收窄为字符串，Symbol 会让 createTextNode 抛 TypeError */
+        var message = (opts.message === null || opts.message === undefined || typeof opts.message === 'symbol')
+            ? '' : String(opts.message);
+        if (!message) warnOnce('showToast-message', 'showToast(): 缺少 message，将弹出空通知');
+        var toastType = normalizeToastType(opts.type);
         syncGlassFallback();
         var layer = ensureToastLayer(labels);
         if (!layer) return { element: null, dismiss: function () {} };
@@ -4408,12 +4506,12 @@
         installHostModalWatcher();
         var stack = q('.nvui-toast-stack', layer);
         if (!stack) return { element: null, dismiss: function () {} };
-        var toast = el('div', 'nvui-toast' + (opts.type ? ' is-' + opts.type : ''),
+        var toast = el('div', 'nvui-toast' + (toastType ? ' is-' + toastType : ''),
             { role: 'status', 'data-nvui-version': VERSION });
         stampVersion(toast);
         var ic = iconNode(opts.icon || 'fa-solid fa-circle-info');
         if (ic) toast.appendChild(ic);
-        var text = el('span', null, { text: opts.message || '' });
+        var text = el('span', null, { text: message });
         toast.appendChild(text);
         if (opts.dismissible !== false) {
             var close = el('button', 'nvui-icon-btn', { type: 'button', 'aria-label': labels.closeToastLabel });
@@ -4470,8 +4568,8 @@
         createPanel: Object.freeze({
             id: 'nvui-panel', title: '面板', version: null, tabs: Object.freeze([]), active: null,
             actions: Object.freeze([]), footer: null, mount: null, persist: false, width: null,
-            themeToggle: false, update: null, glass: 'auto', density: 'comfortable', labels: null,
-            swipeToClose: false,
+            resizable: false, themeToggle: false, update: null, glass: 'auto', density: 'comfortable',
+            labels: null, swipeToClose: false,
         }),
         showToast: Object.freeze({
             message: '', type: null, icon: 'fa-solid fa-circle-info', duration: 3200, dismissible: true, labels: null,

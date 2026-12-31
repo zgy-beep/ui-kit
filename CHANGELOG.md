@@ -6,6 +6,26 @@
 - 新增组件 / 新增 token（不破坏既有 DOM 与取值）：小版本（2.x.0）
 - 重命名类 / token、删除 token、修改 DOM 契约：大版本（x.0.0）
 
+## v3.5.2（2026-12-30）· 全面审查收口（PATCH）
+
+缺陷修复 + 性能与视觉优化 + 工程门禁 PATCH：对 v3.5.1 做全面审查（API 健壮性 / CSS 视觉 / 性能 / 工程）并落地可安全合入的项。默认调用 100% 兼容；token（113 / 48）、组件类（84）、顶层导出（29）、`!important`（18）、DOM 契约与持久化格式均不变；`test-ui-kit.js` 新增 10 项静态守护（392 → 402）。
+
+- **健壮性（bug 修复）**：
+  - `showToast` type 白名单归一化（`success/warn/danger/info`，`info` 归中性）：此前 `type: 'closing'` 会注入 `.is-closing` 令 dismiss 守卫永远命中、吐司永不消失，任意字符串污染类名，Symbol 拼接抛 TypeError；
+  - Symbol 入参防护五处：`sanitizeIdPart` / `resolveFocusFallback` / `normalizeGlassMode` / `inputRow.placeholder` / `showToast` message（`String(Symbol)` 与 DOM setter 抛 TypeError 的通道全部收口）；
+  - `createPanel` 挂载校验前移到子系统创建之前，`appendChild` 抛错路径回收 `glassCtl` / `scrollFade` / resize 手柄 / 手势关闭子系统（此前 glassCtl 的 MQ 监听与 scrollFade 的 ResizeObserver 在挂载失败时泄漏）；
+  - `appendToPane` 运行期追加节点后触发 `scrollFade.sync()`（ResizeObserver 只观察创建时子节点，追加内容后渐隐状态失真）；
+  - `layoutStorageKeys` 空 id / Symbol 返回 `null`（不再写 `nvui_state_:` 垃圾键），`clearLayoutState` 相应跳过；
+  - `cloneLayoutState` / `migrateStateV1toV2` 的 `size.mode` 枚举收窄到 `normal / maximized / width-only`（存储态被外部改写后不再落进任意字符串）；
+  - `onTouchStart` 的 `clearStyle()` / `suppressUntil` 复位后移到起点校验全部通过之后（回弹动画中触摸交互元素不再打断 snap-back）；
+  - resize 手柄 `setPointerCapture` 抛错兜底：拖拽期间挂 window 级 `pointerup` / `pointercancel` 收尾并在 dispose 摘除（capture 失败不再卡死 `is-dragging`）。
+- **性能**：resize 拖拽 `pointermove` 走 rAF 合并（每事件强制布局 → 每帧一次）；`getMql` MediaQueryList 复用缓存（玻璃签名热路径 / 抽屉判定不再每帧新建 MQL）；宿主 dialog 根扫描队列去重并设 8 根上限（超限退化 `documentElement` 单扫）；进度条宽度载体 `width: N%` → `transform: scaleX(N/100)`（高频更新零 reflow，`is-indeterminate` 显式 `transform: none` 保 reduced-motion 可见）；进度条 idle/complete 时释放 `will-change` 常驻合成层；桌面面板 overlay 去掉自身的 24px 双层 blur（面板磨砂保留）。
+- **视觉与交互**：`.nvui-form-scope` 补 optgroup 皮肤与 select `color-scheme` 主题分支；color-mix 玻璃底 8 处补前置实心回退（旧浏览器不再透明）；resize 手柄 18×18 → 24×24（WCAG 2.5.8 触达目标，斜纹视觉 10×10 不变）；新增 `@media (prefers-contrast: more)` 玻璃降级块；`nvui-update-pill` 删冗余 outline 并补 `:disabled` 态；主交互按钮 hover 与开关行 hover 包 `@media (hover: hover)`（触屏不粘滞）；状态行虚线 `--nvui-line` → `--nvui-line-2`。
+- **审查项复核（C7 反例入库）**：审查建议的「`dialog.nvui-tl` 去掉 `width: 100vw`（滚动条白缝）」实测**不可行** —— 仅靠 `inset: 0` 拉伸时载体命中链断裂（`elementFromPoint` 落到 `HTML`，CDP 触摸与 click 全部失效，手势 spec 8 项连环失败）；已恢复 `width: 100vw` 并新增静态守护禁止随手移除。
+- **工程**：`npm run lint` 进 `verify:all` 第 0 步与 CI test job（补 `npm ci` + `cache: npm`）；新增 `test/v352-robustness.spec.js`（9 项：toast 白名单 / Symbol 降级 / 挂载失败回收 / 存储键 / scaleX / 追加渐隐）并接入 `test:browser` 链；`v340-swipe-close.spec.js` 新增 S18（回弹窗口触摸交互元素不打断 snap-back）；同步修正 3 处注释漂移（`!important` 14→18、焦点环 1.5px→2px token、组件类 80→84）与 AI-GUIDE §5 漏登记的 `flushPersistSave` / `activeTab`。
+
+验证：`npm test` 402/0；`npm run lint` 0 error / 0 warning；`test:labels` 6/6；`test:swipeclose` 18/18（含 S18）；`test:robust` 9/9；`verify:release --self-test` 18/18；`verify:all` 12/12（lint 步新增）。
+
 ## v3.5.1（2026-12-30）· 代码质量收口（PATCH）
 
 工程与代码风格 PATCH：按 `code-reviewer` 报告落地第一批优化 —— 收口 `nvui-api.js` 全部 40 行 >120 字符长行，并新增独立 ESLint 配置；4 个运行资产仅长行换行与版本号变化，**运行语义零变化**；token（113 / 48）、组件类（84）、顶层导出（29）、`!important`（18）、持久化格式与兼容矩阵均不变。

@@ -1,6 +1,6 @@
 # SillyTavern 插件 UI Kit · Flat Glass 设计规范
 
-> 版本：**v3.5.1**（2026-12-30）· 设计语言 **Flat Glass（扁平玻璃）** · 零依赖 · 可整目录复用
+> 版本：**v3.5.2**（2026-12-30）· 设计语言 **Flat Glass（扁平玻璃）** · 零依赖 · 可整目录复用
 
 给 SillyTavern 插件用的自包含浮动 UI 设计系统：两个 CSS 文件接入即可获得一致的弹窗、面板、表单、反馈与动效；需要时再加一个零依赖 JS API 生成符合规范的 DOM。**样式层没有运行时；`nvui-api.js` 是可选增强。**
 
@@ -149,7 +149,7 @@
 
 本目录是独立项目：不依赖任何外部仓库或父目录，可整目录复制和移动到任意位置。最小验证只需要 `npm test`（**运行时零依赖**，无需 `npm install`）；预览直接双击 `preview.html`。
 
-浏览器/宿主套件需要一个**开发期**依赖（不进 4 个发布资产）：`npm i` 会装上 `playwright-core`，Chrome 走本机安装（`CHROME_PATH` 可覆盖）。依赖解析与缺包时的修复命令统一在 `scripts/resolve-browser.js`；一键门禁见 `npm run verify:all`。CI 的 `test` job 跑静态段（`--no-browser`），`browser` job 安装与 `playwright-core` 匹配的 Chromium 后跑完整 `verify:all`，浏览器 / 压力 / e2e / 性能基线不允许静默 SKIP。视觉回归冒烟单独跑：`npm run test:visual`（对比入库基线 `test/visual-baseline.json`，`visual:update` 重写基线、`visual:self` 纯 Node 反向自检）。独立代码质量检查：`npm run lint`（ESLint 8，`max-len` 120 只约束 `nvui-api.js` / `scripts` / 模板入口，`no-var` 与 `no-console` 关闭以保留 ES5 运行时与 CLI 输出约定，忽略 `test/archive/`、`test/probe/` 与模板镜像；**不接入 `verify:all` 硬门**）。
+浏览器/宿主套件需要一个**开发期**依赖（不进 4 个发布资产）：`npm i` 会装上 `playwright-core`，Chrome 走本机安装（`CHROME_PATH` 可覆盖）。依赖解析与缺包时的修复命令统一在 `scripts/resolve-browser.js`；一键门禁见 `npm run verify:all`。CI 的 `test` job 跑静态段（`--no-browser`），`browser` job 安装与 `playwright-core` 匹配的 Chromium 后跑完整 `verify:all`，浏览器 / 压力 / e2e / 性能基线不允许静默 SKIP。视觉回归冒烟单独跑：`npm run test:visual`（对比入库基线 `test/visual-baseline.json`，`visual:update` 重写基线、`visual:self` 纯 Node 反向自检）。独立代码质量检查：`npm run lint`（ESLint 8，`max-len` 120 只约束 `nvui-api.js` / `scripts` / 模板入口，`no-var` 与 `no-console` 关闭以保留 ES5 运行时与 CLI 输出约定，忽略 `test/archive/`、`test/probe/` 与模板镜像；**v3.5.2 起接入 `verify:all` 第 0 步与 CI**）。
 
 ```text
 ui-kit/
@@ -237,11 +237,11 @@ API 生成的 DOM 自动符合 [§12](#12-sillytavern-插件面板布局标准�
 
 ```html
 <!-- 设计令牌与组件样式 -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.5.1/tokens.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.5.1/components.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.5.2/tokens.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.5.2/components.css">
 
 <!-- 可选运行时 API -->
-<script src="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.5.1/nvui-api.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.5.2/nvui-api.js"></script>
 ```
 
 > 三份资源必须锁定**同一个 tag**，避免令牌、样式与运行时版本漂移；CDN 缓存刷新可能略晚于 tag 推送。
@@ -254,7 +254,7 @@ API 生成的 DOM 自动符合 [§12](#12-sillytavern-插件面板布局标准�
 async function ensureNVUI() {
     const W = window.parent || window, D = W.document;
     if (W.NVUI) return W.NVUI;
-    const CDN = 'https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.5.1'; // 三份资源锁同一 tag
+    const CDN = 'https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.5.2'; // 三份资源锁同一 tag
 
     // v2.7.2：先等 CSS 就绪再初始化，否则玻璃探测会在 CSS 缺席时误判为「不支持模糊」
     const loadCss = (id, href) => new Promise((resolve, reject) => {
@@ -1020,7 +1020,7 @@ head.addEventListener('click', () => {
 | 令牌 | 值 | 用途 |
 | :--- | :--- | :--- |
 | `--nvui-z-layer` | `1000000` | 载体档：`dialog.nvui-tl` 自身（非模态 `show()` 不进 top layer，档位必须显式给） |
-| `--nvui-kit-version` | `"3.5.1"` | v2.8.0 起：纯 CSS 下游可读的 kit 版本（与 `package.json` / `NVUI.version` 一致） |
+| `--nvui-kit-version` | `"3.5.2"` | v2.8.0 起：纯 CSS 下游可读的 kit 版本（与 `package.json` / `NVUI.version` 一致） |
 | `--nvui-z-floating` | `1000010` | 悬浮入口与悬浮面板 |
 | `--nvui-z-overlay` | `1000020` | 子浮层：遮罩与弹窗层 |
 | `--nvui-z-tooltip` | `1000030` | 工具提示；吐司载体也取此档 |
@@ -1850,13 +1850,14 @@ v2.4.0 是**小版本**：新增宿主模态共存机制与 3 个可选 API，�
 
 **升级动作**：覆盖 CSS 与 `nvui-api.js`（新 API 全部为增量，旧代码无需修改）；宿主用 `showModal()` 时 kit 自动让位，业务无需改动；运行 `npm test`。
 
-### 10.10 v2.4.0 → v3.5.1 升级速查
+### 10.10 v2.4.0 → v3.5.2 升级速查
 
-从 v2.4.0 及更早版本升到当前 v3.5.1，按版本顺序做这几件事即可。**v2.4 → v2.9 全是覆盖文件即可（无破坏性变更）；v3.0.0 是 MAJOR，有四类契约变更；v3.1.0 移除了 v3.0 的尺寸过渡开关**，最小动作是「覆盖 4 资产 + 跑一次 `downstream-check`」，完整步骤见 [MIGRATION-v3.md](MIGRATION-v3.md) 与 [UPGRADING.md](UPGRADING.md)。
+从 v2.4.0 及更早版本升到当前 v3.5.2，按版本顺序做这几件事即可。**v2.4 → v2.9 全是覆盖文件即可（无破坏性变更）；v3.0.0 是 MAJOR，有四类契约变更；v3.1.0 移除了 v3.0 的尺寸过渡开关**，最小动作是「覆盖 4 资产 + 跑一次 `downstream-check`」，完整步骤见 [MIGRATION-v3.md](MIGRATION-v3.md) 与 [UPGRADING.md](UPGRADING.md)。
 
 | 版本 | 类型 | 你需要做什么 |
 | :--- | :--- | :--- |
-| **v3.5.1** | 补丁 | 覆盖 4 资产即可，运行语义零变化：`nvui-api.js` 40 行 >120 字符全部收口（31 行拆行 + 9 行在 `createPanel` 体内改走模块级轻量 helper，`createPanel` 仍 ≤531 行），新增独立 ESLint 配置 `npm run lint`（`max-len` 120 / `no-var` off / `no-console` off，不接入 `verify:all` 硬门，忽略 `test/archive` / `test/probe` / 模板镜像）；`test-ui-kit.js` 增 2 项静态守护（390 → 392）；tokens 113 / 48、组件类 84、顶层导出 29、`!important` 18 不变。 |
+| **v3.5.2** | 补丁 | 覆盖 4 资产即可，默认调用 100% 兼容：toast type 白名单 + 5 处 Symbol 防护、挂载失败回收子系统、`layoutStorageKeys` 空 id 返回 null、`size.mode` 枚举收窄、回弹中触摸交互元素不打断 snap、resize capture 失败兜底；resize 拖拽 rAF 合并、`getMql` MQL 缓存、dialog 根队列去重与退化单扫、进度条 `width%` → `transform: scaleX`、idle/complete 释放 `will-change`、面板 overlay 去双层 blur；form-scope 补 optgroup / color-scheme、color-mix 8 处前置回退、resize 手柄 24×24、`prefers-contrast: more` 降级块、update-pill `:disabled`、hover 包 `@media (hover:hover)`、状态行虚线 `--nvui-line-2`；lint 进 `verify:all` 第 0 步与 CI（12 步）；新增 `v352-robustness.spec.js`（`test:robust`）与 S18；tokens 113 / 48、组件类 84、顶层导出 29、`!important` 18 不变。 |
+| **v3.5.1** | 补丁 | 覆盖 4 资产即可，运行语义零变化：`nvui-api.js` 40 行 >120 字符全部收口（31 行拆行 + 9 行在 `createPanel` 体内改走模块级轻量 helper，`createPanel` 仍 ≤531 行），新增独立 ESLint 配置 `npm run lint`（`max-len` 120 / `no-var` off / `no-console` off，v3.5.2 起接入 `verify:all` 硬门，忽略 `test/archive` / `test/probe` / 模板镜像）；`test-ui-kit.js` 增 2 项静态守护（390 → 392）；tokens 113 / 48、组件类 84、顶层导出 29、`!important` 18 不变。 |
 | **v3.5.0** | 小版本 | 覆盖 4 资产即可，既有调用 100% 兼容：修复 v3.4.0 手势关闭审查缺陷 —— 把手 `aria-label` 改用新增可选 label 键 `labels.swipeCloseLabel`（默认 `下滑关闭面板`，与关闭按钮区分）、`::after` 把触控命中区扩到 56×24、`touch-action: pinch-zoom` 保留双指缩放、误触 click 抑制窗 600ms → 120ms 且新 `touchstart` 清零、第二指落下取消手势回弹、滑掉后立即重开 `reset()` 清残留位移；新增 5 项浏览器断言（共 17 项）；tokens 113 / 48、组件类 84、顶层导出 29、`!important` 18 不变。 |
 | v2.5.0 | 小版本 | 可选：`createPanel({ persist })` 开启布局持久化（尺寸 / tab / 折叠，250ms 防抖，`localStorage` 键 `nvui_state_<id>`，可插拔 StorageAdapter）；可选 `themeToggle` 头部主题切换与 `panel.showUpdate()` 更新胶囊；面板默认宽度 880 → 720px。既有调用不加参数也正常。 |
 | v2.6.0 | 小版本 | 可选：`.nvui-checkbox` 独立复选框（批量选择）；宿主表单隔离层自动生效（`dialog.nvui-tl` / `.nvui-panel` 内 7 条有界 `!important`，修复浅色「深底深字」）；`innerHTML` 注入的折叠条用 `panel.trackAccordion()` / `panel.adoptAccordions()` 接入持久化（默认不接管点击，传 `{ bind: true }` 才绑定）。 |
@@ -1936,6 +1937,7 @@ v2.4.0 是**小版本**：新增宿主模态共存机制与 3 个可选 API，�
 
 | 版本 | 日期 | 类型 | 一句话摘要 |
 | :--- | :--- | :--- | :--- |
+| v3.5.2 | 2026-12-30 | 补丁 | 全面审查收口：toast type 白名单与 5 处 Symbol 防护、挂载失败回收子系统、`layoutStorageKeys` 空值与 `size.mode` 枚举收窄；resize 拖拽 rAF 合并 + MQL 缓存 + dialog 队列去重；进度条 `scaleX` 载体、面板 overlay 去双层 blur；form-scope 补 optgroup/color-scheme、color-mix 前置回退、resize 手柄 24×24、`prefers-contrast` 降级块、hover 包 `@media (hover:hover)`；lint 进 `verify:all` 与 CI（12 步）；新增 `v352-robustness.spec.js` 9 项 + S18（402 项静态守护）。 |
 | v3.5.1 | 2026-12-30 | 补丁 | 代码质量收口：`nvui-api.js` 40 行 >120 字符全部收口（含 `createPanel` 体内 9 行改走模块级 helper，函数体仍 ≤531 行）；新增独立 ESLint 8 配置（`npm run lint`，`max-len` 120、`no-var`/`no-console` 关闭，不接入 `verify:all`），`test-ui-kit.js` 增 2 项静态守护（392 项）；运行语义零变化。 |
 | v3.5.0 | 2026-12-30 | 小版本 | 手势关闭审查修复：把手 `aria-label` 改取 `labels.swipeCloseLabel`（默认 `下滑关闭面板`）、`::after` 命中区 56×24、`touch-action: pinch-zoom`、回弹后 120ms 短窗抑制 click（新 `touchstart` 清零）、第二指落下取消手势回弹、重开 `reset()` 清残留位移；默认关闭行为零变化（回归 17 项）。 |
 | v3.4.0 | 2026-12-30 | 小版本 | 移动端底部抽屉下滑关闭（opt-in）：`createPanel({ swipeToClose: true })`，把手升级为可聚焦 `<button>`（Enter / Space / click / Esc 等价关闭）；阈值 96px 或 32px + 0.45px/ms、6px 轴锁、≤600px 单指触摸、内容区 `scrollTop > 0` 不拦截；默认关闭行为零变化（4 资产仅新增 opt-in 控制器，tokens / 导出 / `!important` 不变）。 |
@@ -2342,7 +2344,7 @@ NVUI.createPanel({
 ```js
 // Node（测试 / 构建期静态生成；不触发 DOM）
 const NVUI = require('./nvui-api.js');
-console.log(NVUI.version);            // 与 package.json 一致（当前 3.5.1）
+console.log(NVUI.version);            // 与 package.json 一致（当前 3.5.2）
 console.log(typeof NVUI.createPanel); // 'function'
 ```
 
@@ -2541,7 +2543,7 @@ panel.open();
 {
   "schema": 2,
   "name": "sillytavern-nvui-kit-tokens",
-  "version": "3.5.1",
+  "version": "3.5.2",
   "description": "SillyTavern UI Kit 设计令牌机器可读镜像（由 tokens.css 生成，勿手改）。dark = 深色默认，light = .nvui-theme-light 覆盖。",
   "generatedFrom": "tokens.css",
   "meta": { "--nvui-bg": { "group": "表面 / 背景", "type": "color", "description": "面板底色" } },

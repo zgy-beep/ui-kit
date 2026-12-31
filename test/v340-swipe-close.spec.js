@@ -21,6 +21,7 @@
  *   S15 touchcancel 打断拖动：回弹、保持打开、清理干净；
  *   S16 拖动中第二指落下：取消手势、不关闭、不留样式；
  *   S17 labels 覆盖：把手与关闭按钮各自取 swipeCloseLabel / closePanelLabel；
+ *   S18 回弹动画中触摸交互元素不打断 snap-back（v3.5.2 B7：clearStyle 后移）；
  *   S12 全程 0 pageerror / 0 console error。
  *
  * 运行：node test/v340-swipe-close.spec.js
@@ -652,6 +653,32 @@ async function openPanel(page, opts) {
     record('S17', 'labels 覆盖：把手取 swipeCloseLabel，关闭按钮取 closePanelLabel',
         s17.handle === '下滑关闭' && s17.close === '关闭' && s17.handle !== s17.close,
         JSON.stringify(s17));
+    await page.evaluate(() => window.__cleanupAll());
+
+    /* ---------- S18 回弹动画中触摸交互元素：不打断 snap-back（v3.5.2 B7） ---------- */
+    /* clearStyle / suppressUntil 复位已后移到起点校验之后 —— 回弹 360ms 窗口内
+       触摸按钮等交互元素时 onTouchStart 提前 return，不再清掉 is-swiping-snap。 */
+    await openPanel(page, { id: 'sw-snap-guard', swipe: true, tall: 600 });
+    const s18 = await page.evaluate(() => {
+        const h = window.__p.panel.querySelector('.nvui-panel-title');
+        const hr = h.getBoundingClientRect();
+        /* dy=20：锁定手势但既不够距离也不构成 flick → touchend 走 snapBack */
+        window.__flick(hr.left + 30, hr.top + 10, 20);
+        const snapA = window.__snap().snap;
+        /* 回弹窗口内触摸面板内的交互元素（探针按钮） */
+        const probe = document.querySelector('#sw-snap-guard-probe');
+        const pr = probe.getBoundingClientRect();
+        const res = window.__flick(pr.left + pr.width / 2, pr.top + pr.height / 2, 20);
+        const s = window.__snap();
+        return { snapA, res, snapDuring: s.snap, swipingDuring: s.swiping, hidden: s.overlayHidden };
+    });
+    await sleep(420);
+    const s18After = await page.evaluate(() => window.__snap());
+    record('S18', '回弹动画中触摸交互元素：snap-back 不被打断，动画自然结束（v3.5.2 B7）',
+        s18.snapA === true && s18.res === 'ok' && s18.snapDuring === true && s18.swipingDuring === false
+        && s18After.snap === false && s18After.swiping === false && s18After.swipeVar === ''
+        && s18After.overlayHidden === false && s18After.dialogOpen === true,
+        JSON.stringify(s18) + ' after=' + JSON.stringify({ snap: s18After.snap, var: s18After.swipeVar }));
     await page.evaluate(() => window.__cleanupAll());
 
     /* ---------- S9 桌面视口与 601px 边界不参与 ---------- */

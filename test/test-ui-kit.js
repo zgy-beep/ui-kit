@@ -12,7 +12,7 @@
  *  2) 配色规范：组件禁用硬编码颜色、颜色声明走 token、深/浅主题 WCAG AA、
  *     核心 token 金标准逐值锁定，以及 v2 新增的「玻璃 AA 合成对比度」验算
  *     （sRGB 逐通道 blend：宿主最坏情况 -> overlay-bg -> glass-bg / glass-bg-strong）；
- *  3) 组件清单：components.css / preview.html / README.md 三方覆盖（80 个类名）；
+ *  3) 组件清单：components.css / preview.html / README.md 三方覆盖（84 个类名）；
  *  4) 关键实现红线：top-layer、宿主 checkbox 隔离、玻璃（backdrop-filter + -webkit- 前缀）、
  *     能力降级（@supports / .nvui-solid / prefers-reduced-transparency / forced-colors / 窄屏）、
  *     动效体系（16 个关键帧全部被引用且只改合成友好属性）、reduced-motion（含 animation-delay）、
@@ -976,8 +976,8 @@ check('CSS 半透明回退使用 token 派生 97% 档（color-mix，AA 安全）
     && componentsClean.indexOf('.nvui-glass-fallback .nvui-overlay') >= 0
     && componentsClean.indexOf('.nvui-glass-fallback .nvui-overlay') < componentsClean.indexOf('.nvui-solid .nvui-overlay'));
 check('createPanel / showToast / openLayer 内置玻璃回退调用',
-    /function createPanel[\s\S]{0,400}syncGlassFallback\(\)/.test(apiSrc)
-    && /function showToast[\s\S]{0,200}syncGlassFallback\(\)/.test(apiSrc)
+    /function createPanel\(options\)[\s\S]{0,1200}syncGlassFallback\(\)/.test(apiSrc)
+    && /function showToast[\s\S]{0,900}syncGlassFallback\(\)/.test(apiSrc)
     && /function openLayer[\s\S]{0,900}syncGlassFallback\(\)/.test(apiSrc));
 const rtRules = contextRules(/prefers-reduced-transparency:\s*reduce/);
 const rtBodies = joinedBodies(rtRules);
@@ -1159,12 +1159,14 @@ check('.nvui-progress 线性轨道（4px / pill / overflow / block-bg 底）',
     && /overflow:\s*hidden/.test(progressBodies)
     && /background(?:-color)?\s*:[^;]*var\(--nvui-block-bg\)/.test(progressBodies));
 const progressBarBodies = joinedBodies(rulesFor('.nvui-progress-bar'));
-check('.nvui-progress-bar 进度条本体（height:100% / width:0 / accent / width 过渡）',
+/* v3.5.2（C9）：宽度载体由 width:N% 改为 transform:scaleX —— 更新契约断言 */
+check('.nvui-progress-bar 进度条本体（height:100% / scaleX 载体 / accent / transform 过渡）',
     /display:\s*block/.test(progressBarBodies)
     && /height:\s*100%/.test(progressBarBodies)
-    && /width:\s*0/.test(progressBarBodies)
+    && /transform:\s*scaleX\(0\)/.test(progressBarBodies)
+    && /transform-origin:\s*0\s+50%/.test(progressBarBodies)
     && /background(?:-color)?\s*:[^;]*var\(--nvui-accent\)/.test(progressBarBodies)
-    && /transition\s*:[^;}]*width/.test(progressBarBodies));
+    && /transition\s*:[^;}]*transform/.test(progressBarBodies));
 check('.nvui-progress.is-indeterminate 循环动画 nvui-progress-indeterminate',
     componentRules.some((r) => /\.nvui-progress/.test(r.selector) && /\.is-indeterminate/.test(r.selector)
         && /animation(?:-name)?\s*:[^;}]*nvui-progress-indeterminate/.test(r.body)));
@@ -1634,9 +1636,10 @@ check('宿主表单隔离仍以 dialog.nvui-tl + .nvui-panel 为基线选择器�
     impFormRules.map((r) => r.selector.replace(/\s+/g, ' ')).join(' | '));
 
 /* v2.7.0：opt-in .nvui-form-scope 只复用上面 7 条声明。
- * 断言：4 条规则都含 scope；共 8 个 scope 选择器（7 个唯一串，select 基础态在
- * 基础块与 margin 块各出现一次）；每个串必须精确等于允许清单；除这 4 条规则外，
- * components.css 不得再出现任何 .nvui-form-scope 规则（防定位/遮罩/模态副作用）。 */
+ * 断言：4 条规则都含 scope；共 9 个 scope 选择器（8 个唯一串，select 基础态在
+ * 基础块与 margin 块各出现一次；v3.5.2 C1 补 optgroup）；每个串必须精确等于
+ * 允许清单；除这 4 条规则外，components.css 不得再出现任何 .nvui-form-scope
+ * 规则（防定位/遮罩/模态副作用）。 */
 const scopeFormSelectors = impFormRules
     .flatMap((r) => r.selector.split(',').map((s) => s.trim()))
     .filter((s) => /\.nvui-form-scope\b/.test(s));
@@ -1648,13 +1651,16 @@ const FORM_SCOPE_ALLOWED = [
     '.nvui-form-scope select.nvui-input:hover',
     '.nvui-form-scope textarea.nvui-input:hover',
     '.nvui-form-scope select.nvui-input option',
+    '.nvui-form-scope select.nvui-input optgroup',
 ];
-check('v2.7.0 .nvui-form-scope 只复用 7 条有界隔离声明（8 个精确选择器，无独立规则/副作用）',
+check('v2.7.0/v3.5.2 .nvui-form-scope 只复用 7 条有界隔离声明（9 个精确选择器，无独立规则/副作用）',
     impFormRules.every((r) => /\.nvui-form-scope\b/.test(r.selector))
-    && scopeFormSelectors.length === 8
-    && [...new Set(scopeFormSelectors)].length === 7
+    && scopeFormSelectors.length === 9
+    && [...new Set(scopeFormSelectors)].length === 8
     && scopeFormSelectors.every((s) => FORM_SCOPE_ALLOWED.includes(s))
-    && componentRules.every((r) => !/\.nvui-form-scope\b/.test(r.selector) || impFormRules.includes(r)),
+    && componentRules.every((r) => !/\.nvui-form-scope\b/.test(r.selector)
+        || impFormRules.includes(r)
+        || /color-scheme:\s*(dark|light)/.test(r.body)),   // v3.5.2 C1：color-scheme 主题分支放行
     `scope selector=${scopeFormSelectors.length} / ${[...new Set(scopeFormSelectors)].join(' | ')}`);
 
 check('kit CSS/预览页不残留旧 --nv- / novel- 命名（仅 README 迁移表允许）',
@@ -2257,8 +2263,9 @@ check('nvui-api: 挂载点无效时降级并报错（NEW-18：不再抛 TypeErro
     && /opts\.mount 不是有效节点，已回退到 document\.body/.test(apiSrc)
     && !/\(opts\.mount \|\| document\.body\)\.appendChild\(dialog\)/.test(apiSrc));
 check('nvui-api: 挂载动作本身抛错时被吸收并返回 null（NEW-18 补充：异常不得穿透到调用方）',
-    /try \{\s*mountNode\.appendChild\(dialog\);\s*\} catch \(err\) \{[\s\S]{0,200}面板挂载失败/.test(apiSrc)
-    && /面板挂载失败[\s\S]{0,200}return null;/.test(apiSrc));
+    /try \{\s*mountNode\.appendChild\(dialog\);\s*\} catch \(err\) \{[\s\S]{0,300}面板挂载失败/.test(apiSrc)
+    && /面板挂载失败[\s\S]{0,400}return null;/.test(apiSrc)
+    && /persist\.cleanup\(\); glassCtl\.dispose\(\); scrollFade\.dispose\(\);/.test(apiSrc));
 
 /* --- 9.1o 第四轮（NEW-10 / NEW-11 / NEW-12 / NEW-13 / NEW-15 / NEW-20 / NEW-22） --- */
 check('nvui-api: getToken 带缓存（NEW-10：不再每次都 getComputedStyle）',
@@ -2308,9 +2315,10 @@ const progressBarRuleN13 = (componentsClean.match(/\.nvui-progress-bar::after\s*
 check('components.css: 骨架屏与进度条扫光加 will-change: transform（NEW-13）',
     /will-change:\s*transform/.test(skeletonRuleN13)
     && /will-change:\s*transform/.test(progressBarRuleN13));
-check('components.css: will-change 只用 transform（不滥用），且未新增 !important',
+check('components.css: will-change 只用 transform（扫光 2 处）+ auto（idle/complete 释放，v3.5.2 C14），且未新增 !important',
     (componentsClean.match(/will-change:\s*transform/g) || []).length === 2
-    && (componentsClean.match(/will-change:/g) || []).length === 2
+    && (componentsClean.match(/will-change:\s*auto/g) || []).length === 1
+    && (componentsClean.match(/will-change:/g) || []).length === 3
     && (componentsClean.match(/will-change:[^;]*!important/g) || []).length === 0);
 
 /* st-extension-template/index.js：NEW-22（getSettings 仅本地开发环境暴露） */
@@ -2560,7 +2568,7 @@ const swipeThresholdsOk = /function createSwipeClose\(ctx\)/.test(apiSrc)
     && /DISTANCE = 96;/.test(apiSrc) && /FLICK_DISTANCE = 32;/.test(apiSrc)
     && /FLICK_VELOCITY = 0\.45;/.test(apiSrc) && /SLOP = 6;/.test(apiSrc)
     && /SUPPRESS_MS = 120;/.test(apiSrc)
-    && /matchMedia\('\(max-width: 600px\)'\)/.test(apiSrc)
+    && /getMql\('\(max-width: 600px\)'\)/.test(apiSrc)   // v3.5.2（P2）：matchMedia 改走 MQL 缓存
     && /scrollEl\.scrollTop > 0\) return;/.test(apiSrc)
     && /if \(swipeClose\) swipeClose\.reset\(\);/.test(apiSrc);
 check('v3.4.0/v3.5.0: 手势阈值与作用域常量化（96px / 32px + 0.45px/ms / 6px 轴锁 / 120ms 抑制 / <=600px / scrollTop<=0 / 重开重置）',
@@ -2584,6 +2592,113 @@ check('v3.5.1: 独立 ESLint 配置在位（lint 脚本 / max-len 120 / no-var o
     && eslintCfg.includes('test/archive/') && eslintCfg.includes('test/probe/')
     && eslintCfg.includes('st-extension-template/ui-kit/nvui-api.js'),
     JSON.stringify({ lint: pkg.scripts && pkg.scripts.lint, cfg: eslintCfg.length }));
+
+/* --- 9.10 v3.5.2 全面审查收口：健壮性 / 性能 / 视觉与交互契约 --- */
+/* 行为验证见 test/v352-robustness.spec.js（toast 白名单 / Symbol 入参 / 挂载失败回收）。 */
+
+// B2：showToast type 白名单（防 is-closing 注入卡死 dismiss / Symbol 拼接抛错）
+const toastTypeOk = /var TOAST_TYPES = \['success', 'warn', 'danger', 'info'\];/.test(apiSrc)
+    && /function normalizeToastType\(value\)/.test(apiSrc)
+    && /var toastType = normalizeToastType\(opts\.type\);/.test(apiSrc)
+    && /'nvui-toast' \+ \(toastType \? ' is-' \+ toastType : ''\)/.test(apiSrc);
+check('v3.5.2 B2: showToast type 白名单归一化（info 归中性，白名单外回退空串）',
+    toastTypeOk,
+    JSON.stringify({ whitelist: toastTypeOk }));
+
+// B3：Symbol 入参防护（String(Symbol) / DOM setter 抛 TypeError 的通道全部收口）
+const symbolGuardsOk = /typeof raw === 'symbol'\) \? '' : String\(raw\)/.test(apiSrc)
+    && /typeof selector === 'symbol'\) return null;/.test(apiSrc)
+    && /typeof value === 'symbol'\) return 'auto';/.test(apiSrc)
+    && /typeof opts\.placeholder !== 'symbol'/.test(apiSrc)
+    && /typeof opts\.message === 'symbol'/.test(apiSrc);
+check('v3.5.2 B3: Symbol 防护覆盖 id 片段 / 焦点选择器 / 玻璃模式 / placeholder / toast 文案',
+    symbolGuardsOk,
+    JSON.stringify({ guards: symbolGuardsOk }));
+
+// B1：挂载校验前移（校验块早于子系统创建）+ appendChild 失败回收子系统（MQ 监听 / ResizeObserver 泄漏）
+const mountEarlyOk = /挂载点兜底（NEW-18）[\s\S]{0,600}?return null;[\s\S]{0,120}?syncGlassFallback\(\);/.test(apiSrc);
+const mountCleanupOk = /catch \(err\) \{[\s\S]{0,200}?persist\.cleanup\(\); glassCtl\.dispose\(\); scrollFade\.dispose\(\);/.test(apiSrc)
+    && /if \(resizeGrip\) resizeGrip\.dispose\(\);\s*\n\s*if \(swipeClose\) swipeClose\.dispose\(\);/.test(apiSrc);
+check('v3.5.2 B1: mount 校验前移到子系统创建前 + 挂载失败回收 glassCtl/scrollFade/grip/swipe',
+    mountEarlyOk && mountCleanupOk,
+    JSON.stringify({ early: mountEarlyOk, cleanup: mountCleanupOk }));
+
+// B4：appendToPane 后重算滚动渐隐（ResizeObserver 只观察创建时子节点）
+const appendSyncOk = /onAppended: function \(\) \{ if \(!disposed && scrollFade\) scrollFade\.sync\(\); \},/.test(apiSrc)
+    && /typeof ctx\.onAppended === 'function'\) ctx\.onAppended\(\);/.test(apiSrc);
+check('v3.5.2 B4: 追加节点后触发 scrollFade.sync', appendSyncOk);
+
+// B5：size.mode 枚举收窄（存储态被外部改写时钳回三枚举）
+const layoutModeOk = /var LAYOUT_SIZE_MODES = \['normal', 'maximized', 'width-only'\];/.test(apiSrc)
+    && /function normalizeLayoutMode\(value\)/.test(apiSrc)
+    && /mode: normalizeLayoutMode\(state\.size\.mode\)/.test(apiSrc)
+    && /size\.isMaximized \? 'maximized' : normalizeLayoutMode\(size\.mode\)/.test(apiSrc);
+check('v3.5.2 B5: cloneLayoutState / migrateStateV1toV2 的 size.mode 走枚举归一化', layoutModeOk);
+
+// B6：layoutStorageKeys 空 id 返回 null（不写 'nvui_state_:' 垃圾键）
+const storageKeysOk = /if \(!raw\) return null;/.test(apiSrc) && /if \(!keys\) return;/.test(apiSrc);
+check('v3.5.2 B6: layoutStorageKeys 空 id / Symbol 返回 null，clearLayoutState 跳过', storageKeysOk);
+
+// B8/P1：resize 拖拽 rAF 合并 + capture 失败 window 兜底
+const gripPerfOk = /dragFrame = requestAnimationFrame\(function \(\)/.test(apiSrc)
+    && /on\(window, 'pointerup', endDrag\);/.test(apiSrc)
+    && /on\(window, 'pointercancel', endDrag\);/.test(apiSrc)
+    && /off\(window, 'pointerup', endDrag\);/.test(apiSrc)
+    && /cancelAnimationFrame\(dragFrame\)/.test(apiSrc);
+check('v3.5.2 B8+P1: resize 拖拽 pointermove 走 rAF 合并，window 级 up/cancel 兜底且 dispose 摘除',
+    gripPerfOk);
+
+// P2：MediaQueryList 复用缓存（glassSignature 热路径不再每帧新建 MQL）
+const mqlCacheOk = /var mqlCache = null;/.test(apiSrc)
+    && /function getMql\(query\)/.test(apiSrc)
+    && /getMql\('\(prefers-reduced-transparency: reduce\)'\)/.test(apiSrc)
+    && /getMql\('\(max-width: 600px\)'\)/.test(apiSrc);
+check('v3.5.2 P2: matchMedia 复用 getMql 缓存（玻璃签名 / 抽屉判定）', mqlCacheOk);
+
+// P3：dialog 根队列去重 + 上限退化
+const dialogQueueOk = /pendingDialogRoots\.indexOf\(root\) === -1/.test(apiSrc)
+    && /pendingDialogRoots\.length >= 8\) pendingDialogRoots = \[document\.documentElement\];/.test(apiSrc);
+check('v3.5.2 P3: dialog 根队列去重 + ≥8 个根退化 documentElement 单扫', dialogQueueOk);
+
+// C1：.nvui-form-scope 补 optgroup 与 color-scheme 分支
+const cssFormScopeOk = /\.nvui-form-scope select\.nvui-input optgroup/.test(componentsClean)
+    && /\.nvui-form-scope select\.nvui-input \{\s*color-scheme:\s*dark;/.test(componentsClean)
+    && /\.nvui-form-scope\.nvui-theme-light select\.nvui-input \{\s*color-scheme:\s*light;/.test(componentsClean);
+check('v3.5.2 C1: 宿主表单隔离作用域的 select 弹层 optgroup 皮肤与主题 color-scheme 补齐',
+    cssFormScopeOk);
+
+// C3：resize 手柄 24×24 触达目标（WCAG 2.5.8）
+const resizeCssOk = /\.nvui-resize \{[^}]*width:\s*24px;[^}]*height:\s*24px;/.test(componentsClean);
+check('v3.5.2 C3: resize 手柄放大到 24×24，斜纹视觉 10×10 居中不变', resizeCssOk);
+
+// C7（复核结论）：dialog 载体必须保留 width:100vw —— 实测移除后（仅靠 inset:0 拉伸）
+// 载体命中链断裂（elementFromPoint 落到 HTML，CDP 触摸 / click 全部失效）
+const dialogVwOk = /dialog\.nvui-tl \{[^}]*width:\s*100vw/.test(componentsClean);
+check('v3.5.2 C7: dialog.nvui-tl 保留 width:100vw（移除会使载体命中链断裂，禁止随手删）', dialogVwOk);
+
+// C8：面板态 overlay 基础规则（文件首个匹配）不再写 backdrop-filter
+const overlayBaseRule = (componentsClean.match(/\.nvui-overlay\.is-panel \{[^}]*\}/) || [''])[0];
+const overlayBlurOk = overlayBaseRule.indexOf('backdrop-filter') === -1;
+check('v3.5.2 C8: .nvui-overlay.is-panel 基础规则不再写 backdrop-filter（面板自带磨砂）',
+    overlayBlurOk);
+
+// C9：进度条宽度载体 scaleX 化（JS 写 transform，CSS transition 跟随）
+const progressTransformOk = /\.nvui-progress-bar \{[^}]*transform:\s*scaleX\(0\)/.test(componentsClean)
+    && /\.nvui-progress\.is-indeterminate \.nvui-progress-bar \{[^}]*transform:\s*none;/.test(componentsClean)
+    && /bar\.style\.transform = 'scaleX\(' \+ \(initial \/ 100\) \+ '\)';/.test(apiSrc)
+    && /bar\.style\.transform = 'scaleX\(' \+ \(n \/ 100\) \+ '\)';/.test(apiSrc);
+check('v3.5.2 C9: 进度条 scaleX 载体（CSS 基础态 + indeterminate transform:none + JS 双写路径）',
+    progressTransformOk);
+
+// C4/C6/C13/C15：高对比降级、胶囊禁用态、开关行 hover、状态行虚线
+const cssMiscOk = /@media \(prefers-contrast: more\)/.test(componentsClean)
+    && /\.nvui-update-pill:disabled/.test(componentsClean)
+    && !/\.nvui-update-pill \{[^}]*outline:\s*none/.test(componentsClean)
+    && /@media \(hover: hover\)/.test(componentsClean)
+    && /\.nvui-switch-row:hover > span/.test(componentsClean)
+    && /\.nvui-status-line \{[^}]*border-top:\s*1px dashed var\(--nvui-line-2\)/.test(componentsClean);
+check('v3.5.2 C4/C6/C13/C15: prefers-contrast 降级 / 胶囊 :disabled 去冗余 outline / 开关行 hover / 虚线 --nvui-line-2',
+    cssMiscOk);
 
 // ==================== 10. ST 扩展模板自洽 ====================
 console.log('\n=== 10. ST 扩展模板自洽 ===');
