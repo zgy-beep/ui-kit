@@ -1,7 +1,7 @@
 /**
  * SillyTavern NVUI Kit · 可选运行时 API（零依赖）
  * ------------------------------------------------------------------
- * 版本：ui-kit v3.5.2（与 package.json / tokens.css / components.css 版本号保持一致）
+ * 版本：ui-kit v3.6.0（与 package.json / tokens.css / components.css 版本号保持一致）
  * 用途：给插件/其它软件一个「可调用的设计接口」——用函数创建符合本 Kit 规范的面板、
  *       标签页、折叠分组、开关行、输入行、进度条、吐司，自动带上布局标准、无障碍属性、
  *       动效降级与焦点管理，避免每个插件各写一套 DOM。
@@ -52,7 +52,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : this), function () {
     'use strict';
 
-    var VERSION = '3.5.2';
+    var VERSION = '3.6.0';
     var PANEL_CLASS = 'nvui-panel';
     var TOAST_LAYER_ID = 'nvui-api-toast-layer';
 
@@ -4740,6 +4740,152 @@
         };
     }
 
+    /* ---------------------- v3.6.0 在线更新检查（opt-in） ---------------------- */
+    /*
+     * NVUI.checkUpdate(options)：拉取宿主自托管的版本清单并与当前版本比对，
+     * 有新版时可自动喂给面板的 showUpdate 胶囊。kit 自身不内置更新服务器、
+     * 不自带任何更新动作 —— manifest 与「更新后做什么」都由插件作者决定。
+     * 约定（README §13「在线更新检查」/ AI-GUIDE 同步）：
+     *   - manifest 期望形状 { version, url?, notes?, label? }，version 必须是
+     *     语义化版本字符串（允许 v 前缀）；url 仅接受 http(s)（isSafeUrl 白名单，
+     *     拒绝 javascript: / data: 等伪协议注入）。
+     *   - options: {
+     *       manifestUrl:  string（必填，http/https）
+     *       currentVersion?: string（默认 kit 自身 VERSION）
+     *       panel?: controller（带 showUpdate；有新版时自动 showUpdate({version,url,label})）
+     *       interval?: number（>0 时轮询毫秒数；默认 0 = 只查一次）
+     *       timeout?:  number（单次请求超时毫秒，默认 8000，上限 60000）
+     *       onUpdate?(result)  有新版时回调（在 showUpdate 之后调用）
+     *       onResult?(result)  每次检查完成都回调（无论是否有新版）
+     *       onError?(err)      网络 / 解析失败回调（同时 warnOnce）
+     *     }
+     *   - 返回 { check, stop }：check() 立即再查一次（返回 Promise<result>）；
+     *     stop() 停止轮询并让后续检查短路（重复调用无害）。
+     *   - result 形状 { checked, updateAvailable, current, latest, url, notes, label, reason? }：
+     *     checked=false 时带 reason（'bad-url' / 'stopped' / 'error'）。
+     * 安全红线：胶囊走 el() 安全构造（无 HTML 注入通道），不使用动态代码执行；
+     * manifest 字段只按字符串收窄；跨域由浏览器 CORS 决定，kit 不做任何降级绕过。
+     */
+    var CHECK_UPDATE_DEFAULT_TIMEOUT = 8000;
+
+    function checkUpdate(options) {
+        var opts = options || {};
+        var stopped = false;
+        var timer = null;
+        var lastResult = null;
+        var currentVersion = (opts.currentVersion === null || opts.currentVersion === undefined
+            || typeof opts.currentVersion === 'symbol') ? VERSION : String(opts.currentVersion);
+        var manifestUrl = (typeof opts.manifestUrl === 'string' && isSafeUrl(opts.manifestUrl))
+            ? opts.manifestUrl : '';
+        var panel = (opts.panel && typeof opts.panel.showUpdate === 'function') ? opts.panel : null;
+        var timeoutMs = Number(opts.timeout);
+        timeoutMs = (isFinite(timeoutMs) && timeoutMs > 0) ? Math.min(timeoutMs, 60000) : CHECK_UPDATE_DEFAULT_TIMEOUT;
+        var intervalMs = Number(opts.interval);
+        intervalMs = (isFinite(intervalMs) && intervalMs >= 0) ? intervalMs : 0;
+
+        function emitError(err) {
+            warnOnce('checkUpdate', 'checkUpdate(): 检查失败', err);
+            if (typeof opts.onError === 'function') {
+                try { opts.onError(err); } catch (err2) { warn('checkUpdate onError 抛错', err2); }
+            }
+        }
+
+        function finish(result) {
+            lastResult = result;
+            if (typeof opts.onResult === 'function') {
+                try { opts.onResult(result); } catch (err) { warn('checkUpdate onResult 抛错', err); }
+            }
+            if (result.updateAvailable) {
+                if (panel) {
+                    try {
+                        panel.showUpdate({
+                            version: result.latest,
+                            url: result.url || undefined,
+                            label: result.label || undefined,
+                        });
+                    } catch (err) { warn('checkUpdate showUpdate 失败', err); }
+                }
+                if (typeof opts.onUpdate === 'function') {
+                    try { opts.onUpdate(result); } catch (err) { warn('checkUpdate onUpdate 抛错', err); }
+                }
+            }
+            return result;
+        }
+
+        function fetchWithTimeout(url) {
+            if (typeof fetch !== 'function') return Promise.reject(new Error('no-fetch'));
+            if (typeof AbortController === 'function') {
+                var ac = new AbortController();
+                var t = setTimeout(function () { try { ac.abort(); } catch (e) { /* 忽略 */ } }, timeoutMs);
+                return fetch(url, { cache: 'no-store', signal: ac.signal })
+                    .then(function (res) { clearTimeout(t); return res; },
+                        function (err) { clearTimeout(t); throw err; });
+            }
+            return fetch(url, { cache: 'no-store' });
+        }
+
+        function check() {
+            if (stopped) {
+                return Promise.resolve({
+                    checked: false, updateAvailable: false,
+                    current: currentVersion, latest: null, reason: 'stopped',
+                });
+            }
+            if (!manifestUrl) {
+                return Promise.resolve(finish({
+                    checked: false, updateAvailable: false,
+                    current: currentVersion, latest: null, reason: 'bad-url',
+                }));
+            }
+            return fetchWithTimeout(manifestUrl)
+                .then(function (res) {
+                    if (!res || !res.ok) throw new Error('http-' + (res ? res.status : '?'));
+                    return res.text();
+                })
+                .then(function (text) {
+                    var data = null;
+                    try { data = JSON.parse(text); } catch (err) { throw new Error('bad-json'); }
+                    if (!data || typeof data !== 'object') throw new Error('bad-json');
+                    var latest = (data.version === null || data.version === undefined
+                        || typeof data.version === 'symbol') ? '' : String(data.version).trim();
+                    if (!latest) throw new Error('no-version');
+                    var cmp = compareSemver(latest, currentVersion);
+                    var url = (typeof data.url === 'string' && isSafeUrl(data.url)) ? data.url : '';
+                    var notes = (data.notes === null || data.notes === undefined || typeof data.notes === 'symbol')
+                        ? '' : String(data.notes);
+                    var label = (data.label === null || data.label === undefined || typeof data.label === 'symbol')
+                        ? '' : String(data.label);
+                    return finish({
+                        checked: true,
+                        updateAvailable: cmp > 0,
+                        current: currentVersion,
+                        latest: latest,
+                        url: url,
+                        notes: notes,
+                        label: label,
+                    });
+                })
+                .catch(function (err) {
+                    emitError(err);
+                    return finish({
+                        checked: false, updateAvailable: false,
+                        current: currentVersion, latest: null,
+                        reason: 'error', error: (err && err.message) || String(err),
+                    });
+                });
+        }
+
+        function stop() {
+            stopped = true;
+            if (timer) { clearInterval(timer); timer = null; }
+        }
+
+        if (intervalMs > 0) timer = setInterval(function () { check(); }, intervalMs);
+        check();
+
+        return { check: check, stop: stop, get lastResult() { return lastResult; } };
+    }
+
     /* ---------------------- 导出 ---------------------- */
 
     return {
@@ -4766,6 +4912,7 @@
         selfCheck: selfCheck,
         diagnostics: diagnostics,
         checkCompatibility: checkCompatibility,
+        checkUpdate: checkUpdate,
         migrateStateV1toV2: migrateStateV1toV2,
         defaults: DEFAULTS,
         detectGlassSupport: detectGlassSupport,

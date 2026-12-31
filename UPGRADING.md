@@ -1,8 +1,15 @@
-# UPGRADING · v3.5.2
+# UPGRADING · v3.6.0
 
-本文件是**常青升级指南**：当前版本是 v3.5.2。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
+本文件是**常青升级指南**：当前版本是 v3.6.0。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
 [MIGRATION-v3.md](MIGRATION-v3.md)**；再往前的历史版本差异见 [MIGRATION-v2.md](MIGRATION-v2.md)。
 下文各节按版本从新到旧排列，历史小节保留其**当时**的版本号，不要拿它当当前版本。
+
+## 3.5.2 → 3.6.0
+
+覆盖 `tokens.css`、`components.css`、`nvui-api.js`、`tokens.json` 即可；这是 MINOR（新增 `NVUI.checkUpdate`），**默认调用 100% 兼容**，不调用新 API 则运行时零变化（token 113 / 48、组件类 84、`!important` 18 不变；顶层导出 29 → 30）。
+
+- **新增 `NVUI.checkUpdate(options)`**：宿主自托管版本清单（`{ version, url?, notes?, label? }`），kit 拉取比对后可自动联动 `panel.showUpdate` 胶囊。详细契约、安全边界与示例见 README §13「在线更新检查」。不调用即零副作用。
+- 覆盖后用 `NVUI.selfCheck({ expect: '3.6.0' })` 核对版本；可运行 `npm run lint` 与完整门禁复验。
 
 ## 3.5.1 → 3.5.2
 

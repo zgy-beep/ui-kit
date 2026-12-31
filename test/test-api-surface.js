@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** v2.8.0 API 表面冻结测试：顶层 27 导出 + 面板控制器方法清单。 */
+/** v2.8.0 API 表面冻结测试：顶层导出清单（v3.6.0 起 30 个）+ 面板控制器方法清单。 */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -9,7 +9,8 @@ const api = require(path.join(ROOT, 'nvui-api.js'));
 const src = fs.readFileSync(path.join(ROOT, 'nvui-api.js'), 'utf8');
 
 const EXPECTED_EXPORTS = [
-    'VERSION', 'PANEL_CLASS', 'accordion', 'checkCompatibility', 'classes', 'clearLayoutState', 'diagnostics',
+    'VERSION', 'PANEL_CLASS', 'accordion', 'checkCompatibility', 'checkUpdate', 'classes', 'clearLayoutState',
+    'diagnostics',
     'clampPanelLayout', 'closeLayer', 'config', 'countHostModals', 'createPanel', 'defaultStorageAdapter',
     'defaults', 'detectGlassSupport', 'getCarrierState', 'getToken', 'inputRow', 'invalidateTokenCache',
     'migrateStateV1toV2',

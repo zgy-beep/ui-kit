@@ -6,6 +6,17 @@
 - 新增组件 / 新增 token（不破坏既有 DOM 与取值）：小版本（2.x.0）
 - 重命名类 / token、删除 token、修改 DOM 契约：大版本（x.0.0）
 
+## v3.6.0（2026-12-31）· 在线更新检查（MINOR）
+
+新增 `NVUI.checkUpdate(options)`（第 30 个顶层导出）：宿主自托管版本清单，kit 负责拉取、semver 比对与 `panel.showUpdate` 胶囊联动。**不调用即零副作用**；默认调用 100% 兼容；token（113 / 48）、组件类（84）、`!important`（18）不变，顶层导出 29 → 30。
+
+- **API 契约**：`options.manifestUrl`（必填，仅 http(s)）、`currentVersion?`（默认 kit 自身版本）、`panel?`（带 `showUpdate` 的控制器）、`interval?`（轮询毫秒，默认 0 单次）、`timeout?`（默认 8000ms，上限 60000）、`onUpdate?` / `onResult?` / `onError?`。返回 `{ check, stop, lastResult }`；manifest 形状 `{ version, url?, notes?, label? }`（version 必填 semver、允许 v 前缀）；result 形状 `{ checked, updateAvailable, current, latest, url, notes, label, reason? }`（`checked: false` 时 reason 为 `'bad-url' / 'stopped' / 'error'`）。构造时自动首查；`stop()` 停表并让后续 check 短路（重复调用无害）。
+- **安全边界**：manifestUrl 与 manifest.url 都过 `isSafeUrl` 伪协议白名单（拒绝 `javascript:` / `data:` 等）；manifest 字段只按字符串收窄（version 交给 semver 比对，Symbol / 非字符串降级）；胶囊经 `el()` 安全构造，无 HTML 注入通道；请求 `cache: 'no-store'` + AbortController 超时；跨域可达性由浏览器 CORS 决定，kit 不做降级绕过。
+- **测试**：导出面冻结 29 → 30（`test:api`）；新增 `test/v360-check-update.spec.js` 8 项浏览器回归（有新版联动胶囊与 onUpdate / 同版本与旧版本不提示 / 坏 JSON 与缺 version 走 onError / 伪协议 bad-url 且零请求 / stop 短路 / interval 轮询与 lastResult / v 前缀 pre-release 比对 / 零 pageerror）；`test-ui-kit.js` 新增 2 项静态守护（checkUpdate 在位与安全红线）。
+- **文档**：README §13 API 表新增行与「在线更新检查」小节（含安全边界与示例）；AI-GUIDE §5 导出表 + §6.2；UPGRADING 新增 `3.5.2 → 3.6.0`；ROADMAP 流水表；`test/README.md` 脚本表。
+
+验证：`npm test` 409/0；`npm run lint` 0 error / 0 warning；`test:api` 30 导出全对齐；`test:checkupdate` 8/8；`verify:release --self-test` 18/18；`verify:all` 12/12。
+
 ## v3.5.2（2026-12-30）· 全面审查收口（PATCH）
 
 缺陷修复 + 性能与视觉优化 + 工程门禁 PATCH：对 v3.5.1 做全面审查（API 健壮性 / CSS 视觉 / 性能 / 工程）并落地可安全合入的项。默认调用 100% 兼容；token（113 / 48）、组件类（84）、顶层导出（29）、`!important`（18）、DOM 契约与持久化格式均不变；`test-ui-kit.js` 新增 10 项静态守护（392 → 402）。

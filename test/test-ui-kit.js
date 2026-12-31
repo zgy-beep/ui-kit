@@ -2700,6 +2700,25 @@ const cssMiscOk = /@media \(prefers-contrast: more\)/.test(componentsClean)
 check('v3.5.2 C4/C6/C13/C15: prefers-contrast 降级 / 胶囊 :disabled 去冗余 outline / 开关行 hover / 虚线 --nvui-line-2',
     cssMiscOk);
 
+/* --- 9.11 v3.6.0 在线更新检查：NVUI.checkUpdate（opt-in，30 个顶层导出） --- */
+/* 行为验证见 test/v360-check-update.spec.js（胶囊联动 / 同版本不提示 / 坏清单 / 伪协议 / stop）。 */
+const checkUpdateOk = /function checkUpdate\(options\)/.test(apiSrc)
+    && /checkUpdate: checkUpdate,/.test(apiSrc)
+    && /isSafeUrl\(opts\.manifestUrl\)/.test(apiSrc)
+    && /compareSemver\(latest, currentVersion\)/.test(apiSrc)
+    && /cache: 'no-store'/.test(apiSrc)
+    && /warnOnce\('checkUpdate'/.test(apiSrc)
+    && /panel\.showUpdate\(\{[\s\S]{0,160}version: result\.latest/.test(apiSrc);
+check('v3.6.0: NVUI.checkUpdate 在位（isSafeUrl 门禁 / semver 比对 / no-store / 错误单发 / 胶囊经 showUpdate）',
+    checkUpdateOk,
+    JSON.stringify({ ok: checkUpdateOk }));
+
+// 安全红线：manifest 字段只按字符串收窄，不进 eval / innerHTML
+const cuFieldGuard = /typeof data\.version === 'symbol'/.test(apiSrc)
+    && /typeof data\.url === 'string' && isSafeUrl\(data\.url\)/.test(apiSrc)
+    && !/function checkUpdate\(options\)[\s\S]{0,5200}(eval\(|innerHTML)/.test(apiSrc);
+check('v3.6.0: checkUpdate 清单字段收窄 + 更新通道无 eval / innerHTML', cuFieldGuard);
+
 // ==================== 10. ST 扩展模板自洽 ====================
 console.log('\n=== 10. ST 扩展模板自洽 ===');
 const TPL = path.join(KIT, 'st-extension-template');
