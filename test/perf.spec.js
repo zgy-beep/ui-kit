@@ -5,6 +5,7 @@
  * 聊天区 DOM 增删」等高频路径拖慢。判定指标取 3 轮中位数，阈值留足余量，
  * 避免无头环境抖动误报；精确数字连同阈值一起打印，便于人工对比。
  *
+ *   P0  4 资产 gzip 体积预算断言（超预算即 FAIL，v3.6.1 起有牙齿）
  *   P1  面板 create / open / close / destroy ×50 中位耗时
  *   P2  syncGlassFallback() ×400（含 body 样式失效）中位耗时
  *   P3  宿主模态观察器：300 批 ×20 子节点 append/remove 相对无观察器基线的开销
@@ -28,8 +29,8 @@ const KIT_ROOT = path.resolve(__dirname, '..');
 const CHROME_PATH = browserDeps.requireChrome();
 
 const ASSETS = {
-    'nvui-api.js': { gzipBudget: 66 * 1024 },
-    'components.css': { gzipBudget: 27 * 1024 },
+    'nvui-api.js': { gzipBudget: 72 * 1024 },
+    'components.css': { gzipBudget: 28 * 1024 },
     'tokens.css': { gzipBudget: 8 * 1024 },
 };
 
@@ -117,6 +118,17 @@ function assetSizes() {
     const sizes = assetSizes();
     console.log('\x1b[90m资产体积（gzip / 预算）：' + Object.entries(sizes).map(([n, s]) =>
         `${n}=${(s.gzip / 1024).toFixed(1)}KB/${(s.budget / 1024).toFixed(0)}KB`).join('  ') + '\x1b[0m\n');
+
+    /* P0 体积门禁：超预算必须红（v3.6.0 及之前只打印不拦截，属门禁失效） */
+    {
+        const over = Object.entries(sizes)
+            .filter(([n, s]) => s.gzip > s.budget)
+            .map(([n, s]) => `${n} ${s.gzip}B > ${s.budget}B (超 ${s.gzip - s.budget}B)`);
+        record('P0', '资产 gzip 体积预算（' + Object.keys(sizes).length + ' 项）',
+            over.length === 0,
+            over.length ? '超标: ' + over.join('; ') : JSON.stringify(Object.fromEntries(
+                Object.entries(sizes).map(([n, s]) => [n, s.gzip + '/' + s.budget + 'B']))), 0);
+    }
 
     const sandbox = await startEphemeralServer();
     const browser = await chromium.launch({

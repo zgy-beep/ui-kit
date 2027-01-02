@@ -1,7 +1,7 @@
 /**
  * SillyTavern 插件通用 UI Kit · 组件样式
  * ------------------------------------------------------------------
- * 版本：ui-kit v3.6.0；依赖：tokens.css（必须先引入或先拼进来）
+ * 版本：ui-kit v3.6.1；依赖：tokens.css（必须先引入或先拼进来）
  *
  * 本目录是独立项目（自带 package.json / LICENSE / CHANGELOG / test/），
  * 可整目录复制/移动到任意文件夹或仓库，不依赖任何外部文件。
@@ -326,9 +326,12 @@ dialog.nvui-tl > .nvui-toast-stack {
         transform var(--nvui-duration-fast) var(--nvui-ease-standard);
 }
 
-.nvui-icon-btn:hover {
-    background: var(--nvui-block-bg-2);
-    color: var(--nvui-text);
+/* v3.6.1（F6）：hover 包 @media (hover: hover)，防触屏点按后粘滞 */
+@media (hover: hover) {
+    .nvui-icon-btn:hover {
+        background: var(--nvui-block-bg-2);
+        color: var(--nvui-text);
+    }
 }
 
 .nvui-icon-btn:active {
@@ -373,9 +376,11 @@ dialog.nvui-tl > .nvui-toast-stack {
         transform var(--nvui-duration-fast) var(--nvui-ease-standard);
 }
 
-.nvui-btn:hover {
-    background: var(--nvui-block-bg-2);
-    color: var(--nvui-text);
+@media (hover: hover) {
+    .nvui-btn:hover {
+        background: var(--nvui-block-bg-2);
+        color: var(--nvui-text);
+    }
 }
 
 .nvui-btn:active:not(:disabled) {
@@ -693,9 +698,11 @@ dialog.nvui-tl > .nvui-toast-stack {
     transition: opacity var(--nvui-transition), transform var(--nvui-transition);
 }
 
-/* hover 只改描边；选中/部分选中保持主色，故状态规则放在 hover 之后 */
-.nvui-checkbox[type="checkbox"]:hover {
-    border-color: var(--nvui-dash);
+/* hover 只改描边；选中/部分选中保持主色，故状态规则放在 hover 之后（v3.6.1 F6：包悬停设备） */
+@media (hover: hover) {
+    .nvui-checkbox[type="checkbox"]:hover {
+        border-color: var(--nvui-dash);
+    }
 }
 
 .nvui-checkbox[type="checkbox"]:checked,
@@ -813,8 +820,10 @@ dialog.nvui-tl > .nvui-toast-stack {
     transition: background-color var(--nvui-transition);
 }
 
-.nvui-input:hover {
-    background: var(--nvui-block-bg);
+@media (hover: hover) {
+    .nvui-input:hover {
+        background: var(--nvui-block-bg);
+    }
 }
 
 .nvui-input::placeholder {
@@ -901,17 +910,20 @@ dialog.nvui-tl select.nvui-input,
     margin: 0 !important;
 }
 
-/* 基础态 background !important 会压掉普通优先级的 :hover，必须同作用域还原 */
-dialog.nvui-tl input.nvui-input:hover,
-dialog.nvui-tl select.nvui-input:hover,
-dialog.nvui-tl textarea.nvui-input:hover,
-.nvui-panel input.nvui-input:hover,
-.nvui-panel select.nvui-input:hover,
-.nvui-panel textarea.nvui-input:hover,
-.nvui-form-scope input.nvui-input:hover,
-.nvui-form-scope select.nvui-input:hover,
-.nvui-form-scope textarea.nvui-input:hover {
-    background: var(--nvui-block-bg) !important;
+/* 基础态 background !important 会压掉普通优先级的 :hover，必须同作用域还原
+ * （v3.6.1 F6：包悬停设备 —— 触屏点按后 !important 底色粘滞最顽固） */
+@media (hover: hover) {
+    dialog.nvui-tl input.nvui-input:hover,
+    dialog.nvui-tl select.nvui-input:hover,
+    dialog.nvui-tl textarea.nvui-input:hover,
+    .nvui-panel input.nvui-input:hover,
+    .nvui-panel select.nvui-input:hover,
+    .nvui-panel textarea.nvui-input:hover,
+    .nvui-form-scope input.nvui-input:hover,
+    .nvui-form-scope select.nvui-input:hover,
+    .nvui-form-scope textarea.nvui-input:hover {
+        background: var(--nvui-block-bg) !important;
+    }
 }
 
 /* option / optgroup 皮肤：宿主 select option 的 !important 底色会直接带进下拉列表。
@@ -1029,9 +1041,11 @@ dialog.nvui-tl.nvui-theme-light select.nvui-input,
         transform var(--nvui-duration-base) var(--nvui-ease-spring);
 }
 
-.nvui-tab:hover {
-    background: var(--nvui-block-bg);
-    color: var(--nvui-text);
+@media (hover: hover) {
+    .nvui-tab:hover {
+        background: var(--nvui-block-bg);
+        color: var(--nvui-text);
+    }
 }
 
 .nvui-tab.is-active {
@@ -1049,9 +1063,12 @@ dialog.nvui-tl.nvui-theme-light select.nvui-input,
     transform: scale(0.97);
 }
 
+/* v3.6.1（审查 F7）：负 offset 内缩焦点环 —— .nvui-tabs 是 overflow-x:auto 的
+   滚动容器，正向 offset 会让首/末标签与上缘的焦点环被裁掉（对齐 acc-head /
+   bottom-nav-item 的既有做法，WCAG 2.4.7） */
 .nvui-tab:focus-visible {
     outline: var(--nvui-focus-ring-w) solid var(--nvui-focus-ring-color);
-    outline-offset: var(--nvui-focus-ring-offset);
+    outline-offset: calc(var(--nvui-focus-ring-offset) * -1);
 }
 
 /* 面板：默认全部挂载、只切 display（避免重建 DOM 丢输入态）；
@@ -1117,8 +1134,10 @@ dialog.nvui-tl.nvui-theme-light select.nvui-input,
     transition: background-color var(--nvui-transition);
 }
 
-.nvui-acc-head:hover {
-    background: var(--nvui-block-bg-2);
+@media (hover: hover) {
+    .nvui-acc-head:hover {
+        background: var(--nvui-block-bg-2);
+    }
 }
 
 .nvui-acc-head:active {
@@ -2291,9 +2310,15 @@ dialog.nvui-tl.nvui-theme-light select.nvui-input,
     box-sizing: border-box;
 }
 
-.nvui-resize:hover,
 .nvui-resize.is-dragging {
     opacity: 0.85;
+}
+
+/* v3.6.1（F6）：hover 包悬停设备（is-dragging 是拖拽状态，不受影响） */
+@media (hover: hover) {
+    .nvui-resize:hover {
+        opacity: 0.85;
+    }
 }
 
 /* 键盘用户必须看得见焦点：统一走焦点环令牌，不自己写像素 */
@@ -2462,9 +2487,11 @@ dialog.nvui-tl[data-nvui-glass="force"] .nvui-panel {
         color var(--nvui-duration-fast) var(--nvui-ease-standard);
 }
 
-.nvui-theme-toggle:hover i {
-    transform: rotate(20deg) scale(1.08);
-    color: var(--nvui-text);
+@media (hover: hover) {
+    .nvui-theme-toggle:hover i {
+        transform: rotate(20deg) scale(1.08);
+        color: var(--nvui-text);
+    }
 }
 
 .nvui-theme-toggle:active i {
@@ -2500,9 +2527,11 @@ dialog.nvui-tl[data-nvui-glass="force"] .nvui-panel {
         transform var(--nvui-duration-fast) var(--nvui-ease-standard);
 }
 
-.nvui-update-pill:hover {
-    background: var(--nvui-accent-bg-hover);
-    color: var(--nvui-text);
+@media (hover: hover) {
+    .nvui-update-pill:hover {
+        background: var(--nvui-accent-bg-hover);
+        color: var(--nvui-text);
+    }
 }
 
 .nvui-update-pill:active {

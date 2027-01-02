@@ -1,8 +1,18 @@
-# UPGRADING · v3.6.0
+# UPGRADING · v3.6.1
 
-本文件是**常青升级指南**：当前版本是 v3.6.0。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
+本文件是**常青升级指南**：当前版本是 v3.6.1。**v3.0.0 是 MAJOR，四类破坏性变更的完整对照见
 [MIGRATION-v3.md](MIGRATION-v3.md)**；再往前的历史版本差异见 [MIGRATION-v2.md](MIGRATION-v2.md)。
 下文各节按版本从新到旧排列，历史小节保留其**当时**的版本号，不要拿它当当前版本。
+
+## 3.6.0 → 3.6.1
+
+覆盖 `tokens.css`、`components.css`、`nvui-api.js`、`tokens.json` 即可；这是审查收口 PATCH，**默认调用 100% 兼容**，既有调用无需改代码（token 113 / 48、组件类 84、顶层导出 30、`!important` 18 不变）。除非你踩中下列边界输入，否则升级是零感知的。
+
+- **URL 白名单收紧（`checkUpdate`）**：`manifestUrl` 与 manifest.url 现在过 `isUpdateUrl` 白名单 —— 相对路径照常可用（同源部署），带协议时必须 http(s)；`ftp:` / `file:` / 协议相对 `//host` 由「放行」改为「拒绝（reason 'bad-url' / url 置空）」。
+- **`checkUpdate` 并发语义**：并发 `check()` 复用同一在途请求（single-flight）；`stop()` 现在连同在途请求一起静默收场（stop 后不会再收到 onUpdate / onResult / 胶囊）；panel 已 `destroy()` 时不再写胶囊。依赖「stop 后在途回调仍触发」的代码需要调整（属缺陷修复，非契约）。
+- **aria 兜底**：`showUpdate({ ariaLabel: <非字符串> })` 回退默认文案（此前 Symbol 会产生空 aria-label）；bottomNav 项 label/key 均空时 aria-label 回退「标签」。
+- **体积预算**：`test:perf` 新增 P0 硬断言，预算上调至 72 / 28 / 8 KB（原因见 README §13.6 与 CHANGELOG）。
+- 覆盖后用 `NVUI.selfCheck({ expect: '3.6.1' })` 核对版本；可运行 `npm run lint` 与完整门禁复验。
 
 ## 3.5.2 → 3.6.0
 

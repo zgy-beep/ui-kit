@@ -51,8 +51,8 @@ jobs:
         run: npx playwright-core install --with-deps chromium
       - name: 导出 CHROME_PATH（禁止浏览器段静默 SKIP）
         run: echo "CHROME_PATH=$(node -e "console.log(require('playwright-core').chromium.executablePath())")" >> "$GITHUB_ENV"
-      - name: 全量门禁（静态 + 浏览器 / 压力 / e2e / 性能基线，不允许 SKIP）
-        run: npm run verify:all
+      - name: 浏览器段门禁（browser / stress / e2e / perf；静态段已在 test job 跑过，不重复）
+        run: npm run verify:all -- --only=browser,stress,e2e,perf
 
   release:
     if: ${{ startsWith(github.ref, 'refs/tags/v') }}

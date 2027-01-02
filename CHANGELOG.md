@@ -6,6 +6,19 @@
 - 新增组件 / 新增 token（不破坏既有 DOM 与取值）：小版本（2.x.0）
 - 重命名类 / token、删除 token、修改 DOM 契约：大版本（x.0.0）
 
+## v3.6.1（2027-01-02）· 全面审查收口 + 体积门禁修复（PATCH）
+
+三代理全面审查（api / css / perf-infra）确认缺陷的收口批次：修复 `checkUpdate` 并发与生命周期缺口、触屏 hover 粘滞残留、tabs 焦点环裁切等 12 项缺陷，并修复「体积门禁失效」这一发布纪律缺口。**默认调用 100% 兼容**（token 113 / 48、组件类 84、顶层导出 30、`!important` 18 不变）。
+
+- **P0 · 体积门禁失效修复**：v3.6.0 的 `nvui-api.js` gzip 实测 67.9KB 已超 66KB 预算，但 `test/perf.spec.js` 只打印不拦截（超标也全绿，属门禁失效）。v3.6.1 新增 **P0 硬断言**（4 资产超预算即 FAIL）；预算上调至 **72 / 28 / 8 KB**（上调原因与余量记录在 README §13.6 性能基线表；注释承载守护契约不可删，故选择上调而非删注释瘦身）。
+- **checkUpdate 加固（审查 F1-F4/F13/F15）**：`finish()` 头部 stopped 守卫 + `stop()` 连同在途请求一起 abort（stop 后零回调）；single-flight（并发 check 复用同一在途 promise，慢响应不再乱序覆盖 `lastResult`、`onUpdate` 不再重复触发）；无 AbortController 环境超时兜底（`Promise` 计时器，timeout 承诺不再失效）；URL 通道白名单收紧为 `isUpdateUrl`（相对路径放行、带协议必须 http(s)，拒绝 `ftp:` / `file:` / 协议相对 `//host` —— 此前 `isSafeUrl` 只拒 3 种伪协议，与 README「仅 http(s)」承诺不符）；panel 销毁后不再向游离节点写胶囊；错误 warnOnce key 按 manifestUrl 区分（此前全局共享，任一实例首错后其它实例不再打 warn）。
+- **CSS 缺陷（审查 F6/F7）**：10 处裸 `:hover` 全部包进 `@media (hover: hover)`（触屏点按粘滞残留，含宿主表单 `!important` hover 还原组）；`.nvui-tab:focus-visible` 改负 offset 内缩焦点环（`.nvui-tabs` 滚动容器会裁掉正向环，WCAG 2.4.7）。
+- **杂项缺陷（审查 F8-F12）**：`getMql` 失败不再永久缓存 null（瞬态 matchMedia 抛错后 swipe-close 可恢复）；`showUpdate` 的 `ariaLabel` 只认非空字符串（truthy Symbol 此前经 `el()` 变空串丢失可访问名称）；bottomNav 项 label/key 均空时 aria-label 回退「标签」；`showUpdate` 抑制窗改时间戳（此前两次 show 间隔 <100ms 时前次计时器提前关窗）；宿主 dialog `observe` 失败不再永久标记（可重试）。
+- **审查勘误**：F16（拖拽中 destroy 泄漏 window 监听）经复核为误报 —— `dispose()` v3.5.2（B8）已摘除，`destroy()` 会调用它。
+- **工程 / 文档**：CI browser job 改 `verify:all -- --only=browser,stress,e2e,perf`（静态段不再重复跑 3 次）；README 组件类计数漂移修正（80 → 84，共 5 处）；`NVUI.config` 速查表补 `labels`；checkUpdate 文档补 `error` 字段与 v3.6.1 加固说明。
+- **测试**：新增 `test/v361-check-update-hardening.spec.js`（10 项：H1 stop 在途收场 / H2 single-flight / H3 无 AC 超时兜底 / H4 协议白名单 / H5 manifest.url 剥离 / H6 销毁面板零胶囊 / H7 warnOnce 按 URL / H8 Symbol ariaLabel / H9 bottomNav 兜底 / F 零错误）并进 `test:browser` 链与 `test:hardening`；新增 9.12 静态守护（hover 白名单制：去掉全部 hover:hover 块后不得残留裸 `:hover`、tab 焦点环内缩、抑制窗时间戳、观察失败重试）。
+- **验证**：`npm test` 410/0；`npm run lint` 0 error；`test:api` 30 导出；`test:checkupdate` 8/8；`test:hardening` 10/10；`test:perf` P0 断言生效（69.4 / 27.1 / 7.2 KB vs 预算 72 / 28 / 8）；`verify:release --self-test` 18/18；`verify:all` 12/12；tokens 113 / 48。
+
 ## v3.6.0（2026-12-31）· 在线更新检查（MINOR）
 
 新增 `NVUI.checkUpdate(options)`（第 30 个顶层导出）：宿主自托管版本清单，kit 负责拉取、semver 比对与 `panel.showUpdate` 胶囊联动。**不调用即零副作用**；默认调用 100% 兼容；token（113 / 48）、组件类（84）、`!important`（18）不变，顶层导出 29 → 30。

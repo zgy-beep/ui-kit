@@ -2700,24 +2700,41 @@ const cssMiscOk = /@media \(prefers-contrast: more\)/.test(componentsClean)
 check('v3.5.2 C4/C6/C13/C15: prefers-contrast 降级 / 胶囊 :disabled 去冗余 outline / 开关行 hover / 虚线 --nvui-line-2',
     cssMiscOk);
 
-/* --- 9.11 v3.6.0 在线更新检查：NVUI.checkUpdate（opt-in，30 个顶层导出） --- */
-/* 行为验证见 test/v360-check-update.spec.js（胶囊联动 / 同版本不提示 / 坏清单 / 伪协议 / stop）。 */
+/* --- 9.11 v3.6.0/v3.6.1 在线更新检查：NVUI.checkUpdate（opt-in，30 个顶层导出） --- */
+/* 行为验证见 test/v360-check-update.spec.js 与 test/v361-check-update-hardening.spec.js。 */
 const checkUpdateOk = /function checkUpdate\(options\)/.test(apiSrc)
     && /checkUpdate: checkUpdate,/.test(apiSrc)
-    && /isSafeUrl\(opts\.manifestUrl\)/.test(apiSrc)
+    && /isSafeUrl\(opts\.manifestUrl\)|isUpdateUrl\(opts\.manifestUrl\)/.test(apiSrc)
+    && /function isUpdateUrl\(/.test(apiSrc)
     && /compareSemver\(latest, currentVersion\)/.test(apiSrc)
     && /cache: 'no-store'/.test(apiSrc)
-    && /warnOnce\('checkUpdate'/.test(apiSrc)
+    && /warnOnce\('checkUpdate:'/.test(apiSrc)
+    && /if \(inFlight\) return inFlight;/.test(apiSrc)
     && /panel\.showUpdate\(\{[\s\S]{0,160}version: result\.latest/.test(apiSrc);
-check('v3.6.0: NVUI.checkUpdate 在位（isSafeUrl 门禁 / semver 比对 / no-store / 错误单发 / 胶囊经 showUpdate）',
+check('v3.6.1: NVUI.checkUpdate 在位（https 白名单 / semver 比对 / no-store / single-flight / 错误按 URL 单发 / 胶囊经 showUpdate）',
     checkUpdateOk,
     JSON.stringify({ ok: checkUpdateOk }));
 
-// 安全红线：manifest 字段只按字符串收窄，不进 eval / innerHTML
+// 安全红线：manifest 字段只按字符串收窄，不进 eval / innerHTML；
+// v3.6.1 加固后函数变长，窗口同步扩到 6500
 const cuFieldGuard = /typeof data\.version === 'symbol'/.test(apiSrc)
-    && /typeof data\.url === 'string' && isSafeUrl\(data\.url\)/.test(apiSrc)
-    && !/function checkUpdate\(options\)[\s\S]{0,5200}(eval\(|innerHTML)/.test(apiSrc);
-check('v3.6.0: checkUpdate 清单字段收窄 + 更新通道无 eval / innerHTML', cuFieldGuard);
+    && /typeof data\.url === 'string'[\s\S]{0,80}isUpdateUrl\(data\.url\)/.test(apiSrc)
+    && !/function checkUpdate\(options\)[\s\S]{0,6500}(eval\(|innerHTML)/.test(apiSrc);
+check('v3.6.1: checkUpdate 清单字段收窄 + 更新通道无 eval / innerHTML', cuFieldGuard);
+
+/* --- 9.12 v3.6.1 缺陷修复守护：hover 悬停设备白名单 / tabs 焦点环 / 抑制窗时间戳 / 观察失败重试 --- */
+const hoverMediaCount = (componentsClean.match(/@media \(hover: hover\)/g) || []).length;
+/* 去掉全部 hover:hover 块后不允许再出现裸 :hover（白名单制：新增 hover 必须包 media） */
+const hoverOutsideMedia = componentsClean.replace(/@media \(hover: hover\) \{[\s\S]*?\n\}/g, '');
+const v361FixGuard = hoverMediaCount >= 15
+    && hoverOutsideMedia.indexOf(':hover') === -1
+    && /\.nvui-tab:focus-visible \{[^}]*outline-offset:\s*calc\(var\(--nvui-focus-ring-offset\) \* -1\)/.test(componentsClean)
+    && /suppressUntil = Date\.now\(\) \+ 100/.test(apiSrc)
+    && /Date\.now\(\) < suppressUntil/.test(apiSrc)
+    && /\.observe\(dialog, \{ attributes: true, attributeFilter: \['open'\] \}\);[\s\S]{0,220}dialog\.__nvuiObserved = true;/.test(apiSrc);
+check('v3.6.1: hover 全量包 hover:hover（' + hoverMediaCount + ' 块）/ tab 焦点环内缩 / 抑制窗时间戳 / 观察失败可重试',
+    v361FixGuard,
+    JSON.stringify({ hoverMediaCount, outside: hoverOutsideMedia.indexOf(':hover') }));
 
 // ==================== 10. ST 扩展模板自洽 ====================
 console.log('\n=== 10. ST 扩展模板自洽 ===');

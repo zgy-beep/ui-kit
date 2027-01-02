@@ -1,7 +1,7 @@
 /**
  * SillyTavern NVUI Kit · 可选运行时 API（零依赖）
  * ------------------------------------------------------------------
- * 版本：ui-kit v3.6.0（与 package.json / tokens.css / components.css 版本号保持一致）
+ * 版本：ui-kit v3.6.1（与 package.json / tokens.css / components.css 版本号保持一致）
  * 用途：给插件/其它软件一个「可调用的设计接口」——用函数创建符合本 Kit 规范的面板、
  *       标签页、折叠分组、开关行、输入行、进度条、吐司，自动带上布局标准、无障碍属性、
  *       动效降级与焦点管理，避免每个插件各写一套 DOM。
@@ -52,7 +52,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : this), function () {
     'use strict';
 
-    var VERSION = '3.6.0';
+    var VERSION = '3.6.1';
     var PANEL_CLASS = 'nvui-panel';
     var TOAST_LAYER_ID = 'nvui-api-toast-layer';
 
@@ -690,7 +690,9 @@
         if (!mqlCache) mqlCache = Object.create(null);
         if (mqlCache[query] === undefined) {
             try { mqlCache[query] = window.matchMedia(query); }
-            catch (err) { mqlCache[query] = null; }
+            /* v3.6.1（审查 F8）：失败不缓存 —— 此前 null 永久占位，matchMedia 瞬态
+             * 抛错（宿主沙箱 / CSP）后 isDrawer / swipe-close 从此静默失效且无重试。 */
+            catch (err) { return null; }
         }
         return mqlCache[query];
     }
@@ -1482,11 +1484,13 @@
         /* NEW-25：去除全局强引用数组 observedDialogs，改用私有标记，
            节点脱离 DOM 销毁时可被 GC 正常回收，彻底消除 Detached DOM 内存泄漏 */
         if (dialog.__nvuiObserved) return;
-        dialog.__nvuiObserved = true;
         try {
             hostModalOpenObserver.observe(dialog, { attributes: true, attributeFilter: ['open'] });
+            /* v3.6.1（审查 F12）：成功才置位 —— 此前标记先于 observe 置位，observe
+             * 抛错后该 dialog 永不再被观察，宿主模态降级对其失效。 */
+            dialog.__nvuiObserved = true;
         } catch (err) {
-            /* 单个 dialog 观察失败不影响其它 */
+            /* 单个 dialog 观察失败不影响其它；失败不置位，下次扫描重试 */
         }
     }
 
@@ -3148,8 +3152,8 @@
      * 版本更新提示胶囊（Issue #6，G-01 第五步）。
      *
      * 从 createPanel 抽出 showUpdate 及它的三份状态：updatePill /
-     * currentUpdateConfig / isSuppressed。suppressed 标志的用途是告诉持久化
-     * 「这次 DOM 变动不是用户操作，别写盘」，所以必须与胶囊同生共死，
+     * currentUpdateConfig / suppressUntil。suppressUntil 时间戳（v3.6.1 起）的用途
+     * 是告诉持久化「这次 DOM 变动不是用户操作，别写盘」，所以必须与胶囊同生共死，
      * 由本 factory 独占并对外暴露 isSuppressed()。
      */
     function createUpdatePillController(ctx) {
@@ -3158,7 +3162,7 @@
         var labels = ctx.labels || resolveLabels();
         var updatePill = null;
         var currentUpdateConfig = null;
-        var isSuppressed = false;
+        var suppressUntil = 0;
 
         function clear() {
             if (updatePill && updatePill.parentNode) updatePill.parentNode.removeChild(updatePill);
@@ -3167,7 +3171,8 @@
         }
 
         function show(updateConfig) {
-            isSuppressed = true;
+            /* v3.6.1（审查 F11）：抑制窗口改为时间戳，每次调用按当前时间推展。 */
+            suppressUntil = Date.now() + 100;
             try {
                 if (!updateConfig || updateConfig.hidden === true) {
                     clear();
@@ -3185,14 +3190,18 @@
                 var labelStr = (updateConfig.label !== null && updateConfig.label !== undefined)
                     ? String(updateConfig.label)
                     : (verStr ? formatLabel(labels.updateBadgeVersion, { version: verStr }) : labels.updateBadge);
+                /* v3.6.1（审查 F9）：ariaLabel 只认非空字符串 —— truthy Symbol 会被
+                 * `||` 选中再被 el() 转成空串，aria-label 反而丢失可访问名称。 */
+                var ariaLabelStr = (typeof updateConfig.ariaLabel === 'string' && updateConfig.ariaLabel)
+                    ? updateConfig.ariaLabel
+                    : (verStr ? formatLabel(labels.updateAvailableVersion, { version: verStr })
+                        : labels.updateAvailable);
 
                 if (!updatePill) {
                     updatePill = el('span', 'nvui-badge is-accent nvui-update-pill', {
                         role: 'button',
                         tabindex: '0',
-                        'aria-label': updateConfig.ariaLabel || (verStr
-                            ? formatLabel(labels.updateAvailableVersion, { version: verStr })
-                            : labels.updateAvailable),
+                        'aria-label': ariaLabelStr,
                     });
 
                     var handleUpdateTrigger = function (e) {
@@ -3232,26 +3241,23 @@
 
                     title.appendChild(updatePill);
                 } else {
-                    updatePill.setAttribute('aria-label', updateConfig.ariaLabel
-                        || (verStr
-                            ? formatLabel(labels.updateAvailableVersion, { version: verStr })
-                            : labels.updateAvailable));
+                    updatePill.setAttribute('aria-label', ariaLabelStr);
                 }
 
                 // 严格采用 textContent 写入文本，杜绝 XSS 注入通道
                 updatePill.textContent = labelStr;
                 return updatePill;
             } finally {
-                setTimeout(function () {
-                    isSuppressed = false;
-                }, 100);
+                /* v3.6.1（审查 F11）：不再用一次性解除计时器 —— 两次 show 间隔小于
+                 * 100ms 时，前一次的计时器会把后一次的窗口提前关闭，此后 ResizeObserver
+                 * 触发会把胶囊注入引发的尺寸变化误落盘。窗口归零交给时间戳比较。 */
             }
         }
 
         return {
             show: show,
             clear: clear,
-            isSuppressed: function () { return isSuppressed; },
+            isSuppressed: function () { return Date.now() < suppressUntil; },
         };
     }
 
@@ -4191,15 +4197,14 @@
         if (tabs.length) {
             bottomNav = el('nav', 'nvui-bottom-nav', { 'aria-label': labels.bottomNavLabel });
             tabs.forEach(function (t) {
+                var name = tabLabelText(t) || '标签'; /* v3.6.1（F10）：aria-label 恒非空，兜底与顶部 tabs 一致 */
                 var item = el('button', 'nvui-bottom-nav-item' + (t.domKey === activeNow ? ' is-active' : ''), {
-                    type: 'button', 'aria-label': t.label || t.key,
-                    'data-tab': t.key,
-                    'data-key': t.key,
+                    type: 'button', 'aria-label': name, 'data-tab': t.key, 'data-key': t.key,
                 });
                 if (t.domKey === activeNow) item.setAttribute('aria-current', 'page');
                 var ic = iconNode(t.icon);
                 if (ic) item.appendChild(ic);
-                item.appendChild(el('span', null, { text: t.label || t.key }));
+                item.appendChild(el('span', null, { text: name }));
                 on(item, 'click', function () { tabCtl.switchTo(t.domKey); });
                 bottomNav.appendChild(item);
             });
@@ -4761,22 +4766,37 @@
      *     }
      *   - 返回 { check, stop }：check() 立即再查一次（返回 Promise<result>）；
      *     stop() 停止轮询并让后续检查短路（重复调用无害）。
-     *   - result 形状 { checked, updateAvailable, current, latest, url, notes, label, reason? }：
-     *     checked=false 时带 reason（'bad-url' / 'stopped' / 'error'）。
+     *   - result 形状 { checked, updateAvailable, current, latest, url, notes, label, reason?, error? }：
+     *     checked=false 时带 reason（'bad-url' / 'stopped' / 'error'）；reason='error'
+     *     时另带 error（原始错误消息）。
      * 安全红线：胶囊走 el() 安全构造（无 HTML 注入通道），不使用动态代码执行；
      * manifest 字段只按字符串收窄；跨域由浏览器 CORS 决定，kit 不做任何降级绕过。
      */
     var CHECK_UPDATE_DEFAULT_TIMEOUT = 8000;
+
+    /* v3.6.1（审查 F4）：URL 通道白名单 —— 相对路径（同源自托管 manifest 的标准
+     * 部署方式，v360 spec 即此用法）放行；带协议时必须 http(s)（isSafeUrl 只拒
+     * javascript:/data:/vbscript: 伪协议，ftp:/file:/intent: 与协议相对 //host
+     * 此前会被放行，manifest.url 直达 window.open）。 */
+    function isUpdateUrl(rawUrl) {
+        if (typeof rawUrl !== 'string' || !rawUrl) return false;
+        var s = rawUrl.replace(/[\u0000-\u0020\u007f-\u009f\s]+/g, '');
+        if (!s) return false;
+        if (s.indexOf('//') === 0) return false;
+        if (/^[a-z][a-z0-9+.-]*:/i.test(s)) return isSafeUrl(s) && /^https?:/i.test(s);
+        return isSafeUrl(s);
+    }
 
     function checkUpdate(options) {
         var opts = options || {};
         var stopped = false;
         var timer = null;
         var lastResult = null;
+        var inFlight = null;
         var currentVersion = (opts.currentVersion === null || opts.currentVersion === undefined
             || typeof opts.currentVersion === 'symbol') ? VERSION : String(opts.currentVersion);
-        var manifestUrl = (typeof opts.manifestUrl === 'string' && isSafeUrl(opts.manifestUrl))
-            ? opts.manifestUrl : '';
+        /* v3.6.1（审查 F4）：白名单见 isUpdateUrl。 */
+        var manifestUrl = isUpdateUrl(opts.manifestUrl) ? opts.manifestUrl : '';
         var panel = (opts.panel && typeof opts.panel.showUpdate === 'function') ? opts.panel : null;
         var timeoutMs = Number(opts.timeout);
         timeoutMs = (isFinite(timeoutMs) && timeoutMs > 0) ? Math.min(timeoutMs, 60000) : CHECK_UPDATE_DEFAULT_TIMEOUT;
@@ -4784,13 +4804,21 @@
         intervalMs = (isFinite(intervalMs) && intervalMs >= 0) ? intervalMs : 0;
 
         function emitError(err) {
-            warnOnce('checkUpdate', 'checkUpdate(): 检查失败', err);
+            /* v3.6.1（审查 F15）：key 按 manifestUrl 区分 —— 此前全局共享，任一实例
+             * 出错一次后其它实例（含其它插件）的后续错误不再打 warn 级日志。 */
+            warnOnce('checkUpdate:' + (manifestUrl || '(bad-url)'), 'checkUpdate(): 检查失败', err);
             if (typeof opts.onError === 'function') {
                 try { opts.onError(err); } catch (err2) { warn('checkUpdate onError 抛错', err2); }
             }
         }
 
         function finish(result) {
+            /* v3.6.1（审查 F1）：stop() 之后在途请求完成不再触发任何回调 / 胶囊
+             * （此前 stop 只拦新的 check()，在途链照样走 finish）。 */
+            if (stopped) return result;
+            /* v3.6.1（审查 F13）：panel 已销毁（DOM 脱离文档）即摘引用，
+             * 避免胶囊写入游离节点。 */
+            if (panel && (!panel.panel || !panel.panel.isConnected)) panel = null;
             lastResult = result;
             if (typeof opts.onResult === 'function') {
                 try { opts.onResult(result); } catch (err) { warn('checkUpdate onResult 抛错', err); }
@@ -4812,16 +4840,27 @@
             return result;
         }
 
+        var liveAbort = null;
+
         function fetchWithTimeout(url) {
             if (typeof fetch !== 'function') return Promise.reject(new Error('no-fetch'));
             if (typeof AbortController === 'function') {
                 var ac = new AbortController();
+                liveAbort = ac;
                 var t = setTimeout(function () { try { ac.abort(); } catch (e) { /* 忽略 */ } }, timeoutMs);
                 return fetch(url, { cache: 'no-store', signal: ac.signal })
-                    .then(function (res) { clearTimeout(t); return res; },
-                        function (err) { clearTimeout(t); throw err; });
+                    .then(function (res) { clearTimeout(t); if (liveAbort === ac) liveAbort = null; return res; },
+                        function (err) { clearTimeout(t); if (liveAbort === ac) liveAbort = null; throw err; });
             }
-            return fetch(url, { cache: 'no-store' });
+            /* v3.6.1（审查 F3）：无 AbortController 的环境用计时器兜底，保证 timeout
+             * 承诺不失效 —— 此前该分支无任何超时，请求可永久悬挂且 interval 每 tick
+             * 再挂一个新悬挂请求。 */
+            return new Promise(function (resolve, reject) {
+                var t = setTimeout(function () { reject(new Error('timeout')); }, timeoutMs);
+                fetch(url, { cache: 'no-store' }).then(
+                    function (res) { clearTimeout(t); resolve(res); },
+                    function (err) { clearTimeout(t); reject(err); });
+            });
         }
 
         function check() {
@@ -4837,7 +4876,11 @@
                     current: currentVersion, latest: null, reason: 'bad-url',
                 }));
             }
-            return fetchWithTimeout(manifestUrl)
+            /* v3.6.1（审查 F2）：single-flight —— interval 轮询 + 手动 check() 并发时
+             * 复用同一在途 promise，慢的后完成者不再乱序覆盖 lastResult，onUpdate
+             * 不再对同一次网络结果重复触发。 */
+            if (inFlight) return inFlight;
+            inFlight = fetchWithTimeout(manifestUrl)
                 .then(function (res) {
                     if (!res || !res.ok) throw new Error('http-' + (res ? res.status : '?'));
                     return res.text();
@@ -4850,7 +4893,7 @@
                         || typeof data.version === 'symbol') ? '' : String(data.version).trim();
                     if (!latest) throw new Error('no-version');
                     var cmp = compareSemver(latest, currentVersion);
-                    var url = (typeof data.url === 'string' && isSafeUrl(data.url)) ? data.url : '';
+                    var url = (typeof data.url === 'string' && isUpdateUrl(data.url)) ? data.url : '';
                     var notes = (data.notes === null || data.notes === undefined || typeof data.notes === 'symbol')
                         ? '' : String(data.notes);
                     var label = (data.label === null || data.label === undefined || typeof data.label === 'symbol')
@@ -4866,18 +4909,29 @@
                     });
                 })
                 .catch(function (err) {
+                    /* stop() 主动 abort 的在途请求：静默收场，不 warn、不触发回调。 */
+                    if (stopped) {
+                        return {
+                            checked: false, updateAvailable: false,
+                            current: currentVersion, latest: null, reason: 'stopped',
+                        };
+                    }
                     emitError(err);
                     return finish({
                         checked: false, updateAvailable: false,
                         current: currentVersion, latest: null,
                         reason: 'error', error: (err && err.message) || String(err),
                     });
-                });
+                })
+                .then(function (r) { inFlight = null; return r; });
         }
 
         function stop() {
             stopped = true;
             if (timer) { clearInterval(timer); timer = null; }
+            /* v3.6.1（审查 F1）：连同在途请求一起 abort；finish 头部的 stopped 守卫
+             * 保证 abort 引发的错误链静默收场。 */
+            if (liveAbort) { try { liveAbort.abort(); } catch (e) { /* 忽略 */ } liveAbort = null; }
         }
 
         if (intervalMs > 0) timer = setInterval(function () { check(); }, intervalMs);

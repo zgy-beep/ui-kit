@@ -1,6 +1,6 @@
 # SillyTavern 插件 UI Kit · Flat Glass 设计规范
 
-> 版本：**v3.6.0**（2026-12-31）· 设计语言 **Flat Glass（扁平玻璃）** · 零依赖 · 可整目录复用
+> 版本：**v3.6.1**（2027-01-02）· 设计语言 **Flat Glass（扁平玻璃）** · 零依赖 · 可整目录复用
 
 给 SillyTavern 插件用的自包含浮动 UI 设计系统：两个 CSS 文件接入即可获得一致的弹窗、面板、表单、反馈与动效；需要时再加一个零依赖 JS API 生成符合规范的 DOM。**样式层没有运行时；`nvui-api.js` 是可选增强。**
 
@@ -140,7 +140,7 @@
 | 吐司 | 右下角短暂提示 `.nvui-toast` |
 | 宿主 | 承载插件的 SillyTavern 页面 |
 | 令牌 | `--nvui-*` CSS 变量，唯一事实源是 `tokens.css`（镜像 `tokens.json`） |
-| 组件类 | `components.css` 定义的 `nvui-*` 视觉类，当前 80 个 |
+| 组件类 | `components.css` 定义的 `nvui-*` 视觉类，与 `COMPONENT_CLASSES` 清单（84 项）对账 |
 | 状态类 | `is-*` 前缀的状态修饰类（`is-active` / `is-open` / `is-primary` ...），不计入 80 |
 
 ---
@@ -237,11 +237,11 @@ API 生成的 DOM 自动符合 [§12](#12-sillytavern-插件面板布局标准�
 
 ```html
 <!-- 设计令牌与组件样式 -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.6.0/tokens.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.6.0/components.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.6.1/tokens.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.6.1/components.css">
 
 <!-- 可选运行时 API -->
-<script src="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.6.0/nvui-api.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.6.1/nvui-api.js"></script>
 ```
 
 > 三份资源必须锁定**同一个 tag**，避免令牌、样式与运行时版本漂移；CDN 缓存刷新可能略晚于 tag 推送。
@@ -254,7 +254,7 @@ API 生成的 DOM 自动符合 [§12](#12-sillytavern-插件面板布局标准�
 async function ensureNVUI() {
     const W = window.parent || window, D = W.document;
     if (W.NVUI) return W.NVUI;
-    const CDN = 'https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.6.0'; // 三份资源锁同一 tag
+    const CDN = 'https://cdn.jsdelivr.net/gh/zgy-beep/ui-kit@v3.6.1'; // 三份资源锁同一 tag
 
     // v2.7.2：先等 CSS 就绪再初始化，否则玻璃探测会在 CSS 缺席时误判为「不支持模糊」
     const loadCss = (id, href) => new Promise((resolve, reject) => {
@@ -1053,7 +1053,7 @@ head.addEventListener('click', () => {
 
 ## 7. 组件规范
 
-本章是组件层规范：每个组件按「定位 → DOM（可选）→ 类名 / 状态表 → 规则 → a11y」阅读。组件类以测试登记的 **80 个** 为准（`test/test-ui-kit.js` 的 `COMPONENT_CLASSES`），状态类 `is-*` 不计入。颜色、字号、尺寸、动效等取值一律以第 4 / 5 / 6 章为准，本章只写结构、状态与行为；焦点移入 / 陷阱 / 归还的完整配方统一见 §2.3，不再重复。所有组件都可在 `preview.html` 中看到实际效果。
+本章是组件层规范：每个组件按「定位 → DOM（可选）→ 类名 / 状态表 → 规则 → a11y」阅读。组件类以测试登记的 **84 个** 为准（`test/test-ui-kit.js` 的 `COMPONENT_CLASSES`，以清单实际长度为准），状态类 `is-*` 不计入。颜色、字号、尺寸、动效等取值一律以第 4 / 5 / 6 章为准，本章只写结构、状态与行为；焦点移入 / 陷阱 / 归还的完整配方统一见 §2.3，不再重复。所有组件都可在 `preview.html` 中看到实际效果。
 
 ### 7.1 作用域与基础
 
@@ -1070,10 +1070,10 @@ head.addEventListener('click', () => {
 
 - 三个根开关（`.nvui-scope` / `.nvui-theme-light` / `.nvui-solid`）可任意组合；主题与实心模式只切令牌与玻璃表面，不改布局。
 - 组件规则只写在 `.nvui-*` / `dialog.nvui-tl` 作用域下，不使用裸元素选择器；ID 级作用域仅用于对抗宿主既有全局样式。
-- 新增组件类必须同时登记到 `test/test-ui-kit.js` 与本章表格，组件类总数同步为 80。
+- 新增组件类必须同时登记到 `test/test-ui-kit.js` 与本章表格，组件类总数同步为清单实际长度。
 - 无障碍：`.nvui-sr-only` 用于补充读屏文字，视觉隐藏但可被朗读，不要拿它隐藏可交互控件。
 
-另有三类「公开但未登记进 80 个清单」的辅助类，不要把它们算作组件类：
+另有三类「公开但未登记进组件类清单」的辅助类，不要把它们算作组件类：
 
 | 类名 | 用途 | 归属 |
 | :--- | :--- | :--- |
@@ -1712,7 +1712,7 @@ function showToast(text, kind = 'success') {
 | `.novel-tag-badge` 等业务徽标 | `.nvui-badge` + `is-accent` / `is-success` / `is-warn` / `is-danger` / `is-info` | 语义变体取代业务命名 |
 | 外层 `<dialog class="novel-tl">` | `<dialog class="nvui-tl">` | 浮层载体 |
 
-**组件类演进**（当前 80 个，测试按 80 校验）
+**组件类演进**（当前 84 个，测试按 `COMPONENT_CLASSES` 清单长度校验）
 
 | 版本 | 组件类 | 新增内容 |
 | :--- | :--- | :--- |
@@ -1850,9 +1850,9 @@ v2.4.0 是**小版本**：新增宿主模态共存机制与 3 个可选 API，�
 
 **升级动作**：覆盖 CSS 与 `nvui-api.js`（新 API 全部为增量，旧代码无需修改）；宿主用 `showModal()` 时 kit 自动让位，业务无需改动；运行 `npm test`。
 
-### 10.10 v2.4.0 → v3.6.0 升级速查
+### 10.10 v2.4.0 → v3.6.1 升级速查
 
-从 v2.4.0 及更早版本升到当前 v3.6.0，按版本顺序做这几件事即可。**v2.4 → v2.9 全是覆盖文件即可（无破坏性变更）；v3.0.0 是 MAJOR，有四类契约变更；v3.1.0 移除了 v3.0 的尺寸过渡开关**，最小动作是「覆盖 4 资产 + 跑一次 `downstream-check`」，完整步骤见 [MIGRATION-v3.md](MIGRATION-v3.md) 与 [UPGRADING.md](UPGRADING.md)。
+从 v2.4.0 及更早版本升到当前 v3.6.1，按版本顺序做这几件事即可。**v2.4 → v2.9 全是覆盖文件即可（无破坏性变更）；v3.0.0 是 MAJOR，有四类契约变更；v3.1.0 移除了 v3.0 的尺寸过渡开关**，最小动作是「覆盖 4 资产 + 跑一次 `downstream-check`」，完整步骤见 [MIGRATION-v3.md](MIGRATION-v3.md) 与 [UPGRADING.md](UPGRADING.md)。
 
 | 版本 | 类型 | 你需要做什么 |
 | :--- | :--- | :--- |
@@ -1937,6 +1937,7 @@ v2.4.0 是**小版本**：新增宿主模态共存机制与 3 个可选 API，�
 
 | 版本 | 日期 | 类型 | 一句话摘要 |
 | :--- | :--- | :--- | :--- |
+| v3.6.1 | 2027-01-02 | 补丁 | 全面审查收口：体积门禁修复（v3.6.0 起超预算但门禁无断言）——`test:perf` 新增 P0 硬断言、预算上调 72/28/8 KB；`checkUpdate` 加固（stop 连同在途请求收场 / single-flight / 无 AbortController 超时兜底 / `isUpdateUrl` 白名单拒 ftp·file·`//host` / 销毁面板零胶囊 / warnOnce 按 URL）；10 处裸 `:hover` 包 `hover:hover`、tabs 焦点环负 offset；`getMql` 失败可重试、ariaLabel Symbol 收窄、bottomNav 空键兜底、抑制窗时间戳、dialog 观察失败可重试；CI 静态段去重（`--only`）；README 组件类计数 80→84 漂移修正；新增 `v361-check-update-hardening.spec.js` 10 项 + 9.12 守护。 |
 | v3.6.0 | 2026-12-30 | 小版本 | 新增 `NVUI.checkUpdate(options)` 在线更新检查（opt-in）：宿主自托管 manifest（`{ version, url?, notes?, label? }`），`manifestUrl` 白名单拒伪协议、`timeout` AbortController、`interval` 轮询、`onUpdate` / `onResult` / `onError` 回调、返回 `{ check, stop, lastResult }`；与 `panel.showUpdate` 胶囊联动；顶层导出 29 → 30；新增 `v360-check-update.spec.js` 8 项 + 静态守护（409 项静态守护）。 |
 | v3.5.2 | 2026-12-30 | 补丁 | 全面审查收口：toast type 白名单与 5 处 Symbol 防护、挂载失败回收子系统、`layoutStorageKeys` 空值与 `size.mode` 枚举收窄；resize 拖拽 rAF 合并 + MQL 缓存 + dialog 队列去重；进度条 `scaleX` 载体、面板 overlay 去双层 blur；form-scope 补 optgroup/color-scheme、color-mix 前置回退、resize 手柄 24×24、`prefers-contrast` 降级块、hover 包 `@media (hover:hover)`；lint 进 `verify:all` 与 CI（12 步）；新增 `v352-robustness.spec.js` 9 项 + S18（402 项静态守护）。 |
 | v3.5.1 | 2026-12-30 | 补丁 | 代码质量收口：`nvui-api.js` 40 行 >120 字符全部收口（含 `createPanel` 体内 9 行改走模块级 helper，函数体仍 ≤531 行）；新增独立 ESLint 8 配置（`npm run lint`，`max-len` 120、`no-var`/`no-console` 关闭，不接入 `verify:all`），`test-ui-kit.js` 增 2 项静态守护（392 项）；运行语义零变化。 |
@@ -2355,7 +2356,7 @@ console.log(typeof NVUI.createPanel); // 'function'
 | :--- | :--- | :--- |
 | `NVUI.version` / `NVUI.VERSION` | 版本号字符串（与 `package.json` 一致） | `string` |
 | `NVUI.PANEL_CLASS` | 面板根类名常量 `'nvui-panel'` | `string` |
-| `NVUI.config` | 运行时配置：`{ debug, logger }`；`debug` 打开详细日志，`logger` 可替换为宿主日志总线 | `object` |
+| `NVUI.config` | 运行时配置：`{ debug, logger, labels }`；`debug` 打开详细日志，`logger` 可替换为宿主日志总线，`labels` 全局默认文案覆盖（v3.2.0，键集与 `createPanel({ labels })` 相同） | `object` |
 | `NVUI.classes` | 常用类名映射（`panel` / `overlayPanel` / `tabs` / `tab` / `tabpane` / `bottomNav` / `bottomNavItem` / `accordion` / `switchRow` / `inputRow` / `toast`） | `object` |
 | `NVUI.defaultStorageAdapter` | 默认 `localStorage` 适配器（键前缀 `nvui_state_<id>`），可替换为自定义 StorageAdapter | `object` |
 | `NVUI.getToken(name, scope?)` | 读取当前作用域的 CSS 变量值（如 `getToken('--nvui-accent')`）；内置缓存，宿主的 class / 内联样式一变即自动重算 | `string` |
@@ -2363,7 +2364,7 @@ console.log(typeof NVUI.createPanel); // 'function'
 | `NVUI.setTheme(theme, options?)` | 切换主题 / 实心模式（`theme: 'light'` / `'dark'` / **`'auto'`（v2.9.0）**、`options.solid: true/false`；只切类名，不写颜色）。v2.7.2 起不再无条件清除 `.nvui-solid`：不传 `options.solid` 时保留用户实心偏好。`'auto'` 双信号取并集 —— `prefers-color-scheme` **或** 切到 auto 时宿主已有的 `.nvui-theme-light`（宿主浅色皮肤），`matchMedia` 变更在同一 change 事件内生效；显式 `'light'` / `'dark'` 会摘掉监听，主权交回调用方 | `void` |
 | `NVUI.selfCheck(options?)` | v2.8.0：运行时自检（`kitVersion/cssLoaded/glass/carrierZ/hostModalCount/tokens/issues`）；`expect` 不匹配、CSS 未加载、自动回退会进 `issues`；Node 无 DOM 返回 `no-dom` | `object` |
 | `NVUI.checkCompatibility({ min, max })` | v2.8.0：semver 区间判断（按 major/minor/patch 数值比较）。v3.0.0 起与 README §11.5 兼容矩阵同源，下游初始化时自查一次 | `{ compatible, actual, reason }` |
-| `NVUI.checkUpdate(options)` | **v3.6.0 新增**：在线更新检查（opt-in，无网络请求则完全无副作用）。拉取宿主自托管的版本清单（`{ version, url?, notes?, label? }`，version 为 semver、允许 v 前缀）与 `currentVersion`（默认 kit 自身）比对；有新版时自动联动 `panel.showUpdate({ version, url, label })` 并回调 `onUpdate`。`options.manifestUrl` 必填且仅接受 http(s)（`isSafeUrl` 白名单拒绝伪协议）；`interval` > 0 时轮询（毫秒），默认 0 只查一次；`timeout` 默认 8000ms 上限 60000。返回 `{ check, stop, lastResult }`；result 形状 `{ checked, updateAvailable, current, latest, url, notes, label, reason? }`。跨域由浏览器 CORS 决定，kit 不做降级绕过；安全边界与示例见下方「在线更新检查」 | `{ check, stop, lastResult }` |
+| `NVUI.checkUpdate(options)` | **v3.6.0 新增 / v3.6.1 加固**：在线更新检查（opt-in，无网络请求则完全无副作用）。拉取宿主自托管的版本清单（`{ version, url?, notes?, label? }`，version 为 semver、允许 v 前缀）与 `currentVersion`（默认 kit 自身）比对；有新版时自动联动 `panel.showUpdate({ version, url, label })` 并回调 `onUpdate`。`options.manifestUrl` 必填，接受 http(s) 绝对地址或同源相对路径（`isUpdateUrl` 白名单拒绝伪协议与 `ftp:` / `file:` / 协议相对 `//host`，manifest.url 同规则）；`interval` > 0 时轮询（毫秒），默认 0 只查一次；`timeout` 默认 8000ms 上限 60000。v3.6.1：single-flight（并发 check 复用在途请求）、`stop()` 连同在途请求一起静默收场、panel 销毁后不再写胶囊、无 AbortController 环境超时兜底、错误日志按 manifestUrl 区分。返回 `{ check, stop, lastResult }`；result 形状 `{ checked, updateAvailable, current, latest, url, notes, label, reason?, error? }`（reason='error' 时带 error）。跨域由浏览器 CORS 决定，kit 不做降级绕过；安全边界与示例见下方「在线更新检查」 | `{ check, stop, lastResult }` |
 | `NVUI.migrateStateV1toV2(state)` | **v3.0.0 新增**：布局状态迁移器，`{ version:1, size:{ width, height, isMaximized } }` → `{ version:2, size:{ w, h, mode } }`。幂等（已是 v2 原样返回）、不改入参、非对象返回 `null`；存档读取与 `setLayoutState()` 已内置调用 | `object`（无输入时为 `null`） |
 | `NVUI.defaults` | v2.8.0：冻结的组件官方默认值（`switchRow/inputRow/accordion/progress/createPanel/showToast/actions`） | `object` |
 | `NVUI.detectGlassSupport(options?)` | 探测宿主是否**实际**禁用了 `backdrop-filter`（读渲染后的计算值，不猜宿主类名）。内部为 supported / unsupported / unknown 三态；kit CSS 未就绪时返回 `true` 并自动重探（不落回退） | `boolean` |
@@ -2392,7 +2393,7 @@ kit 不自带更新服务器，也不替宿主决定「更新后做什么」：�
 ```js
 const panel = NVUI.createPanel({ id: 'my-plugin', title: '我的插件', persist: false });
 NVUI.checkUpdate({
-    manifestUrl: 'https://example.com/my-plugin/version.json', // 自托管清单，仅 http(s)
+    manifestUrl: 'https://example.com/my-plugin/version.json', // 自托管清单；http(s) 或同源相对路径
     panel: panel,                 // 可选：有新版时自动 panel.showUpdate({ version, url, label })
     interval: 30 * 60 * 1000,     // 可选：30 分钟轮询；默认 0 = 只查一次
     timeout: 8000,                // 可选：单次请求超时，默认 8000ms（上限 60000）
@@ -2404,9 +2405,12 @@ NVUI.checkUpdate({
 // stop() 停止轮询并让后续 check 短路（reason: 'stopped'），重复调用无害。
 ```
 
-安全边界：manifest 字段只按字符串收窄（version 交给 semver 比对、url 过 `isSafeUrl`
-伪协议白名单后才落到胶囊）；胶囊走 `el()` 安全构造，无 HTML 注入通道；跨域可达性由
-浏览器 CORS 决定，kit 不做任何降级绕过。行为回归见 `test/v360-check-update.spec.js`。
+安全边界：manifest 字段只按字符串收窄（version 交给 semver 比对、url 过 `isUpdateUrl`
+白名单 —— 相对路径按同源解析，带协议时必须 http(s)，`ftp:` / `file:` / 伪协议与
+协议相对 `//host` 一律拒绝 —— 之后才落到胶囊）；胶囊走 `el()` 安全构造，无 HTML 注入
+通道；跨域可达性由浏览器 CORS 决定，kit 不做任何降级绕过。v3.6.1 加固：single-flight、
+`stop()` 连同在途请求静默收场、panel 销毁后不再写胶囊。行为回归见
+`test/v360-check-update.spec.js` 与 `test/v361-check-update-hardening.spec.js`。
 
 **`createPanel(options)` 参数**
 
@@ -2759,12 +2763,15 @@ dialog.nvui-tl.nvui-tl-toast {
 
 | 项 | 覆盖 | 预算 | 本机基线 |
 | :--- | :--- | :--- | :--- |
+| P0 | 4 资产 gzip 体积预算（v3.6.1 起为硬断言，超预算即 FAIL） | — | — |
 | P1 | 面板 create / open / close / destroy ×50 | ≤ 3000 ms | 32–36 ms |
 | P2 | `syncGlassFallback()` ×2000（每次先改 body 内联变量使样式失效） | ≤ 1200 ms | 9–13 ms |
 | P3 | 宿主模态观察器：250 批 ×25 子节点 append / remove 相对无观察器增量 | ≤ 1200 ms | 0.5–1.8 ms（总 ~9–10 ms） |
 | P4 | 15 个并存面板依次 open / close | ≤ 1200 ms | 19–21 ms |
 | P5 | 全程 0 pageerror / 0 console error | — | 0 |
-| 体积 | `nvui-api.js` / `components.css` / `tokens.css` gzip | 66 / 27 / 8 KB | 59.6 / 23.9 / 7.0 KB |
+| 体积 | `nvui-api.js` / `components.css` / `tokens.css` gzip | 72 / 28 / 8 KB | 69.4 / 27.1 / 7.2 KB |
+
+v3.6.1 预算上调说明：v3.6.0 的 `nvui-api.js` gzip 实测 67.9KB 已超 66KB 预算，且门禁当时只打印不拦截（门禁失效）。v3.6.1 一方面补上硬断言（超预算即 FAIL），另一方面把预算上调到 72 / 28 KB（上调原因：`checkUpdate` 及其加固是文档承诺的官方 API，注释承载守护契约不可删；两档均留 ≥2.6KB / ≥0.9KB 余量）。预算数字本身是人为约定，调整须在本表与 CHANGELOG 同时声明。
 
 v3.1.4 对两处热路径做了收敛：宿主模态观察器的 added 节点合并到 `setTimeout(0)` 批量扫描、removed 仅在存在宿主模态时扫描；`kitCssReady()` 单调缓存 `--nvui-glass-blur` 读取，避免每次 `syncGlassFallback()` 触发 `getComputedStyle`（`invalidateTokenCache()` 仍会重置）。行为回归由 `test/v314-hotpath.spec.js` 覆盖（嵌套 dialog 延迟发现、移除后降级恢复、缓存失效）。
 
